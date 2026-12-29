@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "490525241065",
+    "firebase_url": "https://taskcrawler-default-rtdb.firebaseio.com",
+    "project_id": "taskcrawler",
+    "storage_bucket": "taskcrawler.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:490525241065:android:043a387ac5af6d06354a78",
+        "android_client_info": {
+          "package_name": "com.questlog.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "490525241065-ccusacanc060llti8kgmvkvqljvndev0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.questlog.app",
+            "certificate_hash": "dc2a52b62255a353f01fab58c2271cf2794884c7"
+          }
+        },
+        {
+          "client_id": "490525241065-10bq49m4ct2afbvnbs2q95klasvq1inu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzrHHF_4mN3Evy3qiTbhzH4rPoHFHF0Fc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "490525241065-10bq49m4ct2afbvnbs2q95klasvq1inu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

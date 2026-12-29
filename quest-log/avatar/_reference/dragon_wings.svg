@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -14 244 250" width="488" height="500"><defs>
+      <linearGradient id="g-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eceff1"></stop><stop offset="1" stop-color="#78909c"></stop></linearGradient>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe082"></stop><stop offset="1" stop-color="#c8901e"></stop></linearGradient>
+      <linearGradient id="g-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5722"></stop><stop offset="1" stop-color="#ffeb3b"></stop></linearGradient>
+      <linearGradient id="g-phoenix" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5722"></stop><stop offset=".6" stop-color="#ff9800"></stop><stop offset="1" stop-color="#ffeb3b"></stop></linearGradient>
+      <linearGradient id="g-screen" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5ec8ff" stop-opacity=".9"></stop><stop offset="1" stop-color="#5ec8ff" stop-opacity="0"></stop></linearGradient>
+      <radialGradient id="g-orb"><stop offset="0" stop-color="#e1f5fe"></stop><stop offset=".5" stop-color="#5ec8ff"></stop><stop offset="1" stop-color="#1565c0"></stop></radialGradient>
+      <pattern id="p-chain" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="#8d969e"></rect><circle cx="3" cy="3" r="2.2" fill="none" stroke="#5f6b73" stroke-width="1"></circle>
+      </pattern>
+      <linearGradient id="g-ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e1f5fe"></stop><stop offset="1" stop-color="#4fc3f7"></stop></linearGradient>
+      <linearGradient id="g-void" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e57c2"></stop><stop offset="1" stop-color="#1a0033"></stop></linearGradient>
+      <linearGradient id="g-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#283593"></stop><stop offset="1" stop-color="#0a0820"></stop></linearGradient>
+      <linearGradient id="g-crystal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e5f5"></stop><stop offset="1" stop-color="#ab47bc"></stop></linearGradient>
+      <linearGradient id="g-aurora" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69f0ae"></stop><stop offset=".5" stop-color="#18ffff"></stop><stop offset="1" stop-color="#7c4dff"></stop></linearGradient>
+      <pattern id="p-bronze" width="10" height="8" patternUnits="userSpaceOnUse">
+        <rect width="10" height="8" fill="#8d5a1a"></rect><path d="M0 8 Q5 0 10 8" fill="#cd8b3a" stroke="#6d4c1a" stroke-width="1"></path>
+      </pattern>
+      <pattern id="p-scale" width="10" height="8" patternUnits="userSpaceOnUse">
+        <rect width="10" height="8" fill="#0f6e62"></rect><path d="M0 8 Q5 0 10 8" fill="#26a69a" stroke="#0b4d45" stroke-width="1"></path>
+      </pattern>
+    </defs><g class="flap"><path d="M76 130 Q50 56 -8 62 Q2 78 -6 90 Q10 92 2 110 Q20 110 10 130 Q30 130 22 150 Q44 146 44 166 Q62 152 76 152Z" fill="#b71c1c" stroke="#4a0000" stroke-width="2"/>
+          <path d="M76 132 L-6 64 M76 134 L-4 92 M76 136 L4 112 M76 140 L12 132 M76 144 L24 152" stroke="#4a0000" stroke-width="2" fill="none"/>
+          <circle cx="-6" cy="64" r="2.5" fill="#efe6cf"/></g><g transform="translate(200 0) scale(-1 1)"><g class="flap"><path d="M76 130 Q50 56 -8 62 Q2 78 -6 90 Q10 92 2 110 Q20 110 10 130 Q30 130 22 150 Q44 146 44 166 Q62 152 76 152Z" fill="#b71c1c" stroke="#4a0000" stroke-width="2"/>
+          <path d="M76 132 L-6 64 M76 134 L-4 92 M76 136 L4 112 M76 140 L12 132 M76 144 L24 152" stroke="#4a0000" stroke-width="2" fill="none"/>
+          <circle cx="-6" cy="64" r="2.5" fill="#efe6cf"/></g></g></svg>

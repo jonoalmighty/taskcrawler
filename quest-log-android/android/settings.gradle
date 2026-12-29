@@ -1,0 +1,9 @@
+// Some plugins (local notifications) are built with Java 21. If this PC doesn't have it,
+// Gradle downloads it once by itself (into ~/.gradle/jdks).
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+include ':app'
+
+apply from: 'capacitor.settings.gradle'

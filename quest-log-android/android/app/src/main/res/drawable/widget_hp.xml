@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The boss HP bar: dark track + red fill -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape><solid android:color="#3a2020" /><corners android:radius="4dp" /></shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip><shape><solid android:color="#ff3b3b" /><corners android:radius="4dp" /></shape></clip>
+    </item>
+</layer-list>

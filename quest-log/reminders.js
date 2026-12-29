@@ -1,0 +1,313 @@
+/* ==========================================================
+   DEADLINE REMINDERS: notifications before a quest is due
+   ----------------------------------------------------------
+   For every unfinished quest with a deadline we plan two alerts:
+     1. a warning a little before it's due (you pick how early in Settings)
+     2. "due NOW" at the deadline itself
+
+   ANDROID APP: the Local Notifications plugin hands the alerts to
+   Android's alarm system, so they arrive even when TaskCrawler is
+   closed or the phone is locked. No server needed.
+
+   WEBSITE / iPhone: browsers can only show alerts while the site is
+   open (a tab in the background counts). Real "app closed" alerts
+   on the web need a push server, which this app doesn't have.
+
+   Whenever the game saves, scheduleReminders() works out the plan
+   again and replaces the old alarms, so finishing, deleting or
+   editing a quest takes care of its reminders automatically.
+   ========================================================== */
+
+const REMIND_LEADS = {           // Settings choice → minutes before the deadline
+  off: null, '15': 15, '60': 60, '180': 180, '1440': 1440,
+};
+const TEST_ID = 1; // quest alerts always use 2 or more, so the test never clashes
+const leadLabel = (min) => (min >= 1440 ? `${min / 1440} day` : min >= 60 ? `${min / 60} hour${min > 60 ? 's' : ''}` : `${min} minutes`);
+
+// The plugin only exists inside the Android app; in a browser this is null
+const NativeNotify = (() => {
+  const cap = window.Capacitor;
+  if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+  return (cap.Plugins && cap.Plugins.LocalNotifications) || null;
+})();
+
+// Android wants number IDs. Turn the quest's text ID into a steady number:
+// even = early warning, odd = "due now". Below 2 billion to fit a Java int.
+function remindId(questId) {
+  let h = 7;
+  for (const ch of String(questId)) h = (h * 31 + ch.charCodeAt(0)) % 1000000000;
+  return (h + 1) * 2;
+}
+
+// Work out every alert that should exist right now
+function remindPlan(now = Date.now()) {
+  const lead = REMIND_LEADS[state.settings.remind];
+  if (lead == null) return [];
+  const plan = [];
+  for (const q of state.quests) {
+    if (q.done || q.daily || !q.due) continue;
+    const id = remindId(q.id);
+    const warnAt = q.due - lead * 60000;
+    if (warnAt > now + 5000) {
+      plan.push({ id, at: warnAt, qid: q.id,
+        title: `⚠️ ${q.title}`,
+        body: `Due in ${leadLabel(lead)}. The threat meter is climbing, ${state.hero.name || 'Crawler'}.` });
+    }
+    if (q.due > now + 5000) {
+      plan.push({ id: id + 1, at: q.due, qid: q.id,
+        title: `☠️ DUE NOW: ${q.title}`,
+        body: 'The deadline has arrived. Finish it before it finishes you.' });
+    }
+  }
+  // Soonest first, and only the next 60 (Android limits how many alarms one app can set)
+  return plan.sort((a, b) => a.at - b.at).slice(0, 60);
+}
+
+/* ----- Permission ---------------------------------------- */
+// Returns 'granted', 'denied' or 'prompt' (not asked yet)
+async function notifyPermission() {
+  if (NativeNotify) {
+    try { return (await NativeNotify.checkPermissions()).display; } catch (err) { return 'denied'; }
+  }
+  if (!('Notification' in window)) return 'denied';
+  return Notification.permission === 'default' ? 'prompt' : Notification.permission;
+}
+
+// Shows the "Allow notifications?" pop-up if we haven't asked before
+async function askNotifyPermission() {
+  if ((await notifyPermission()) !== 'prompt') return notifyPermission();
+  try {
+    if (NativeNotify) await NativeNotify.requestPermissions();
+    else await Notification.requestPermission();
+  } catch (err) { /* user closed it */ }
+  const result = await notifyPermission();
+  renderReminderSetting();
+  scheduleReminders();
+  return result;
+}
+
+/* ----- Scheduling ---------------------------------------- */
+let remindTimer = 0;
+let lastPlanKey = '';
+let webTimers = [];
+
+// Called after every save. Waits a moment so 10 quick saves = 1 reschedule.
+function scheduleReminders() {
+  clearTimeout(remindTimer);
+  remindTimer = setTimeout(() => { syncReminders().catch((err) => console.warn('reminders', err)); }, 800);
+}
+
+async function syncReminders() {
+  const plan = remindPlan();
+  const allowed = (await notifyPermission()) === 'granted';
+  const key = allowed + JSON.stringify(plan.map((p) => [p.id, p.at, p.title, p.body]));
+  if (key === lastPlanKey) return; // nothing changed since last time
+  lastPlanKey = key;
+  if (NativeNotify) await syncNative(allowed ? plan : []);
+  else syncWeb(allowed ? plan : []);
+}
+
+async function syncNative(plan) {
+  // Throw away every alarm we set before, then set the new plan
+  const pending = await NativeNotify.getPending();
+  const old = (pending.notifications || []).filter((n) => n.id !== TEST_ID).map((n) => ({ id: n.id }));
+  if (old.length) await NativeNotify.cancel({ notifications: old });
+  if (!plan.length) return;
+
+  // "Exact" alarms ring on the minute, but Android 14+ makes the user switch
+  // them on. Without it, Android may deliver a few minutes late to save battery.
+  let exact = false;
+  try { exact = (await NativeNotify.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (err) { /* older plugin */ }
+
+  await NativeNotify.schedule({
+    notifications: plan.map((p) => ({
+      id: p.id, title: p.title, body: p.body,
+      schedule: { at: new Date(p.at), allowWhileIdle: true },
+      isExactNotification: exact, // false = never pop open the Settings screen by surprise
+      channelId: 'deadlines',
+      smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942',
+      extra: { qid: p.qid },
+    })),
+  });
+}
+
+function syncWeb(plan) {
+  webTimers.forEach(clearTimeout);
+  webTimers = [];
+  const now = Date.now();
+  for (const p of plan) {
+    const wait = p.at - now;
+    if (wait > 24 * 3600 * 1000) continue; // timers this long are unreliable; next save/visit re-plans
+    webTimers.push(setTimeout(() => showWebNotification(p), wait));
+  }
+}
+
+async function showWebNotification(p) {
+  const opts = { body: p.body, icon: 'icon-192.png', badge: 'icon-192.png', tag: `quest-${p.id}`, data: { qid: p.qid } };
+  try {
+    // Android Chrome only allows notifications through the service worker
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.showNotification(p.title, opts);
+    else new Notification(p.title, opts);
+  } catch (err) {
+    toast(`${p.title}: ${p.body}`); // last resort: an in-app message
+  }
+}
+
+// One alert 5 seconds from now, so you can see what they look like
+async function testReminder() {
+  if ((await askNotifyPermission()) !== 'granted') {
+    toast('Notifications are blocked. Allow them for TaskCrawler in your phone or browser settings.');
+    return;
+  }
+  const p = { id: TEST_ID, at: Date.now() + 5000, qid: '', title: '⚠️ Test: Slay the dishes', body: 'This is what a deadline warning looks like. Lock your phone and wait 5 seconds!' };
+  if (NativeNotify) {
+    await NativeNotify.schedule({ notifications: [{ id: p.id, title: p.title, body: p.body, schedule: { at: new Date(p.at), allowWhileIdle: true },
+      isExactNotification: false, channelId: 'deadlines', smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942' }] });
+  } else {
+    setTimeout(() => showWebNotification(p), 5000);
+  }
+  toast('🔔 Test reminder coming in 5 seconds…');
+}
+
+/* ----- Add to Calendar (for iPhone) ----------------------
+   An iPhone web app can't wake itself up to show an alert, but the
+   phone's Calendar can. We build a small calendar file (.ics) for the
+   quest with two alarms (your chosen warning time + at the deadline).
+   Opening it shows iOS's "Add to Calendar" screen; Calendar then
+   sends the notifications even when TaskCrawler is closed.
+   It's a one-time copy: finishing the quest here doesn't remove it. */
+
+// Calendar files need these characters escaped: \ ; , and new lines
+const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// 20261228T193000Z (UTC time, as calendar files want it)
+const icsTime = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+// Lines over 75 bytes must be folded (continued on the next line after a space).
+// Counted in bytes, not letters, and never splitting an emoji in half.
+function icsFold(line) {
+  const enc = new TextEncoder();
+  let out = '', bytes = 0;
+  for (const ch of line) {           // for...of walks whole characters, emoji included
+    const size = enc.encode(ch).length;
+    if (bytes + size > 73) { out += '\r\n '; bytes = 1; }
+    out += ch;
+    bytes += size;
+  }
+  return out;
+}
+
+function questICS(q) {
+  const lead = REMIND_LEADS[state.settings.remind] ?? 60; // reminders off? still warn 1 hour before
+  const hero = state.hero.name || 'Crawler';
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TaskCrawler//Quests//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:quest-${q.id}@taskcrawler`,             // same quest added twice = same event, not a duplicate
+    `DTSTAMP:${icsTime(Date.now())}`,
+    `DTSTART:${icsTime(q.due - 30 * 60000)}`,    // a 30-minute block ending at the deadline
+    `DTEND:${icsTime(q.due)}`,
+    `SUMMARY:${icsText(`⚔️ ${q.title}`)}`,
+    `DESCRIPTION:${icsText(`TaskCrawler quest, due at the end of this block. Don't let the deadline win, ${hero}.`)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`⚠️ ${q.title}: due in ${leadLabel(lead)}`)}`,
+    `TRIGGER;RELATED=END:-PT${lead}M`, 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`☠️ DUE NOW: ${q.title}`)}`,
+    'TRIGGER;RELATED=END:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  return lines.map(icsFold).join('\r\n') + '\r\n';
+}
+
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function addQuestToCalendar(id) {
+  const q = state.quests.find((x) => x.id === id);
+  if (!q || !q.due || q.daily) return;
+  if (q.due <= Date.now()) { toast('That deadline has already passed. No calendar can save you now.'); return; }
+  const ics = questICS(q);
+  if (isIOS()) {
+    // iPhone/iPad: opening the file directly brings up "Add to Calendar"
+    window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  } else {
+    // Computers and Android browsers: download the file, then open it
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), {
+      href: url, download: `${q.title.replace(/[^\w\- ]+/g, '').trim().slice(0, 40) || 'quest'}.ics`,
+    });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('📅 Calendar file downloaded. Open it to add the quest to your calendar.');
+  }
+}
+
+/* ----- Settings panel ------------------------------------ */
+async function renderReminderSetting() {
+  const select = $('#remind-select');
+  if (!select) return;
+  select.value = state.settings.remind;
+  const hint = $('#remind-hint');
+  const perm = await notifyPermission();
+  const off = state.settings.remind === 'off';
+  let text = '';
+  if (off) text = 'Reminders are off.';
+  else if (perm === 'denied') text = '🔕 Notifications are blocked. Allow them for TaskCrawler in your phone or browser settings.';
+  else if (perm === 'prompt') text = 'Tap "Send a test reminder" to allow notifications.';
+  else if (NativeNotify) text = 'Alerts arrive even when the app is closed.';
+  else text = 'On the website, alerts only arrive while TaskCrawler is open in a tab. Install the Android app for alerts when it\'s closed.';
+  hint.textContent = text;
+
+  // Android 14+: offer to switch on exact (on-the-minute) alarms
+  const exactBtn = $('#remind-exact');
+  exactBtn.hidden = true;
+  if (NativeNotify && !off && perm === 'granted') {
+    try { exactBtn.hidden = (await NativeNotify.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (err) { /* keep hidden */ }
+  }
+}
+
+async function makeRemindersExact() {
+  try { await NativeNotify.changeExactNotificationSetting(); } catch (err) { /* user backed out */ }
+  lastPlanKey = ''; // re-set the alarms with the new setting
+  scheduleReminders();
+  renderReminderSetting();
+}
+
+/* ----- Wiring ---------------------------------------------- */
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  if (btn.dataset.action === 'remind-test') testReminder();
+  if (btn.dataset.action === 'remind-exact') makeRemindersExact();
+  if (btn.dataset.action === 'quest-calendar') addQuestToCalendar(btn.dataset.id);
+});
+
+$('#remind-select').addEventListener('change', async (e) => {
+  state.settings.remind = e.target.value in REMIND_LEADS ? e.target.value : '60';
+  save();
+  if (state.settings.remind !== 'off') await askNotifyPermission();
+  renderReminderSetting();
+});
+
+// Adding a quest with a deadline is the natural moment to ask for permission
+$('#quest-form').addEventListener('submit', (e) => {
+  if (state.settings.remind !== 'off' && new FormData(e.target).get('due')) askNotifyPermission();
+});
+
+if (NativeNotify) {
+  // A "channel" is how Android groups app alerts (you can tweak it in phone Settings)
+  NativeNotify.createChannel({
+    id: 'deadlines', name: 'Deadline reminders',
+    description: 'Warnings before a quest is due',
+    importance: 4, visibility: 1, vibration: true, // 4 = high: pops up on screen
+  }).catch(() => {});
+  // Tapping an alert opens the app on the Quests tab
+  NativeNotify.addListener('localNotificationActionPerformed', () => switchView('quests'));
+}
+
+// Coming back to the app: re-plan (deadlines may have passed meanwhile)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { lastPlanKey = ''; scheduleReminders(); renderReminderSetting(); }
+});
+
+renderReminderSetting();
+scheduleReminders();

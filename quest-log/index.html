@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120e0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>TaskCrawler</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Crimson+Text:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Shared SVG gradients/patterns used by every avatar on the page.
+       Kept in a 0x0 svg (NOT display:none, which would break the gradients). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eceff1"/><stop offset="1" stop-color="#78909c"/></linearGradient>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe082"/><stop offset="1" stop-color="#c8901e"/></linearGradient>
+      <linearGradient id="g-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5722"/><stop offset="1" stop-color="#ffeb3b"/></linearGradient>
+      <linearGradient id="g-phoenix" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5722"/><stop offset=".6" stop-color="#ff9800"/><stop offset="1" stop-color="#ffeb3b"/></linearGradient>
+      <linearGradient id="g-screen" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5ec8ff" stop-opacity=".9"/><stop offset="1" stop-color="#5ec8ff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="g-orb"><stop offset="0" stop-color="#e1f5fe"/><stop offset=".5" stop-color="#5ec8ff"/><stop offset="1" stop-color="#1565c0"/></radialGradient>
+      <pattern id="p-chain" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="#8d969e"/><circle cx="3" cy="3" r="2.2" fill="none" stroke="#5f6b73" stroke-width="1"/>
+      </pattern>
+      <linearGradient id="g-ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e1f5fe"/><stop offset="1" stop-color="#4fc3f7"/></linearGradient>
+      <linearGradient id="g-void" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e57c2"/><stop offset="1" stop-color="#1a0033"/></linearGradient>
+      <linearGradient id="g-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#283593"/><stop offset="1" stop-color="#0a0820"/></linearGradient>
+      <linearGradient id="g-crystal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e5f5"/><stop offset="1" stop-color="#ab47bc"/></linearGradient>
+      <linearGradient id="g-aurora" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69f0ae"/><stop offset=".5" stop-color="#18ffff"/><stop offset="1" stop-color="#7c4dff"/></linearGradient>
+      <pattern id="p-bronze" width="10" height="8" patternUnits="userSpaceOnUse">
+        <rect width="10" height="8" fill="#8d5a1a"/><path d="M0 8 Q5 0 10 8" fill="#cd8b3a" stroke="#6d4c1a" stroke-width="1"/>
+      </pattern>
+      <pattern id="p-scale" width="10" height="8" patternUnits="userSpaceOnUse">
+        <rect width="10" height="8" fill="#0f6e62"/><path d="M0 8 Q5 0 10 8" fill="#26a69a" stroke="#0b4d45" stroke-width="1"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <!-- ===== HUD ===== -->
+    <header class="hud">
+      <div class="hud-row">
+        <div class="hud-avatar" id="hud-avatar"></div>
+        <div class="hud-name">
+          <span id="hud-name">Crawler</span>
+          <span class="hud-class" id="hud-class">Level 1 Fighter</span>
+        </div>
+        <span class="chip level">LVL <b id="hud-level">1</b></span>
+        <span class="chip">🪙 <b id="hud-gold">0</b></span>
+      </div>
+      <div class="xpbar"><div id="xp-fill"></div><span id="xp-text">0 / 100 XP</span></div>
+    </header>
+
+    <main>
+      <!-- ===== QUESTS ===== -->
+      <section id="view-quests" class="view active">
+        <h2>Quest Log</h2>
+        <p class="subtitle">Your to-dos. Deadlines bring danger. Complete them, roll for loot.</p>
+        <ul id="quest-list" class="list"></ul>
+        <div id="quest-empty" class="sys-box empty">
+          <span class="sys-label">SYSTEM:</span> Your quest log is empty. Either you are a productivity god, or you are hiding from your responsibilities. Tap <b>+</b> to add a quest.
+        </div>
+        <div id="done-section">
+          <h3 class="section">Completed</h3>
+          <ul id="quest-done-list" class="list"></ul>
+          <button class="btn clear-done-btn" data-action="clear-done">🧹 Clear completed</button>
+        </div>
+      </section>
+
+      <!-- ===== WEEKLY BOSS ===== -->
+      <section id="view-boss" class="view">
+        <h2>Weekly Boss</h2>
+        <p class="subtitle" id="boss-week"></p>
+        <div id="boss-root"></div>
+      </section>
+
+      <!-- ===== GOALS ===== -->
+      <section id="view-goals" class="view">
+        <h2>Campaign Goals</h2>
+        <p class="subtitle">Long-term goals. Each one is a siege you win a little at a time.</p>
+        <ul id="goal-list" class="list"></ul>
+        <div id="goal-empty" class="sys-box empty">
+          <span class="sys-label">SYSTEM:</span> No campaign goals yet. Bold strategy. Tap <b>+</b> to set one, like "Read 12 books" or "Run 50 miles".
+        </div>
+      </section>
+
+      <!-- ===== HERO ===== -->
+      <section id="view-hero" class="view">
+        <h2>Character Sheet</h2>
+        <div class="panel hero-display">
+          <div class="hero-avatar" id="hero-avatar"></div>
+          <button class="btn btn-gold" data-action="open-customize">🎨 Customize Look</button>
+        </div>
+        <h3 class="section">Equipment</h3>
+        <p class="hint gear-line" id="gear-score-label"></p>
+        <div class="equip-list" id="equip-list"></div>
+        <div class="panel" style="margin-top:14px">
+          <div class="row">
+            <label class="field"><span>Name</span><input id="hero-name" type="text" maxlength="30" autocomplete="off"></label>
+            <label class="field"><span>Class</span><select id="hero-class"></select></label>
+          </div>
+        </div>
+        <h3 class="section">Ability Scores</h3>
+        <div class="stats" id="stats"></div>
+        <p class="hint">Each quest trains the stat you pick for it. Every 3 points of training raises that score by 1.</p>
+        <h3 class="section">Crawl Records</h3>
+        <div class="records" id="records"></div>
+        <h3 class="section">Settings</h3>
+        <div class="panel">
+          <!-- Account (cloud.js). Hidden until firebase-config.js is filled in. -->
+          <div id="account-box" class="account-box" hidden>
+            <div id="account-status" class="account-status"></div>
+            <div class="save-row" id="account-actions"></div>
+            <button type="button" class="link-btn acct-delete" id="account-delete" data-action="acct-delete" hidden>Delete my account</button>
+          </div>
+          <label class="checkline"><input type="checkbox" id="sound-toggle"> <span>Sound effects</span></label>
+          <div class="remind-box">
+            <label class="field"><span>🔔 Deadline reminders</span>
+              <select id="remind-select">
+                <option value="off">Off</option>
+                <option value="15">15 minutes before</option>
+                <option value="60">1 hour before</option>
+                <option value="180">3 hours before</option>
+                <option value="1440">1 day before</option>
+              </select>
+            </label>
+            <p class="hint" id="remind-hint"></p>
+            <div class="save-row">
+              <button type="button" class="btn" data-action="remind-test">🔔 Send a test reminder</button>
+              <button type="button" class="btn" id="remind-exact" data-action="remind-exact" hidden>⏰ Ring on the exact minute</button>
+            </div>
+          </div>
+          <p class="hint save-hint">Move your hero to another device or the installed app:</p>
+          <div class="save-row">
+            <button class="btn" data-action="export-save">📤 Export save</button>
+            <button class="btn" data-action="import-save">📥 Import save</button>
+          </div>
+          <div id="widget-setting" hidden>
+            <p class="hint save-hint">Show your next 3 quests and the weekly boss on your home screen:</p>
+            <button class="btn widget-btn" data-action="pin-widget">📌 Add widget to home screen</button>
+          </div>
+          <button class="btn btn-danger" data-action="reset">Reset all progress</button>
+        </div>
+      </section>
+
+      <!-- ===== SHOP ===== -->
+      <section id="view-shop" class="view">
+        <h2>The Bazaar</h2>
+        <p class="subtitle">Gear shows on your hero <i>and</i> boosts all gold you earn.</p>
+        <div class="panel shop-top">
+          <div class="shop-avatar" id="shop-avatar"></div>
+          <div class="shop-stats">
+            <div class="big-gold">🪙 <b id="shop-gold">0</b></div>
+            <div class="gear-score">⚡ Gear <b id="shop-gear">0</b></div>
+            <div class="hint" id="shop-preview-label"></div>
+          </div>
+        </div>
+        <div class="sys-box shopkeeper" id="shopkeeper"></div>
+        <div class="filters" id="shop-filters"></div>
+        <div class="shop-grid" id="shop-grid"></div>
+      </section>
+
+      <!-- ===== TROPHIES ===== -->
+      <section id="view-trophies" class="view">
+        <h2>Trophy Room</h2>
+        <p class="subtitle" id="trophy-count"></p>
+        <div id="boss-trophy-section">
+          <h3 class="section">Bosses Slain</h3>
+          <div class="trophies" id="boss-trophies"></div>
+        </div>
+        <div id="goal-trophy-section">
+          <h3 class="section">Conquered Goals</h3>
+          <div class="trophies" id="goal-trophies"></div>
+        </div>
+        <h3 class="section">Achievements</h3>
+        <div class="trophies" id="achievements"></div>
+        <p class="hint">Tap an unlocked trophy to replay its fanfare.</p>
+      </section>
+    </main>
+  </div>
+
+  <button id="fab" class="fab" aria-label="Add">+</button>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="quests"><span>📜</span>Quests</button>
+    <button class="tab" data-view="boss"><span>👹</span>Boss</button>
+    <button class="tab" data-view="goals"><span>🏰</span>Goals</button>
+    <button class="tab" data-view="hero"><span>🧙</span>Hero</button>
+    <button class="tab" data-view="shop"><span>💰</span>Shop</button>
+    <button class="tab" data-view="trophies"><span>🏆</span>Trophies</button>
+  </nav>
+
+  <!-- ===== Dialogs ===== -->
+  <dialog id="quest-dialog">
+    <form id="quest-form" method="dialog">
+      <h2>New Quest</h2>
+      <label class="field"><span>Quest</span>
+        <input name="title" type="text" maxlength="80" required placeholder="e.g. Slay the laundry pile" autocomplete="off">
+      </label>
+      <div class="row">
+        <label class="field"><span>Stat trained</span><select name="stat" class="stat-select"></select></label>
+        <label class="field"><span>Difficulty</span><select name="difficulty" id="diff-select"></select></label>
+      </div>
+      <label class="checkline"><input type="checkbox" name="daily" id="daily-check"> <span>Daily quest (comes back every day)</span></label>
+      <div id="due-wrap">
+        <label class="field"><span>Deadline (optional): beat it for +25% XP</span>
+          <input name="due" id="due-input" type="datetime-local">
+        </label>
+        <div class="presets">
+          <button type="button" class="chip-btn" data-action="due-preset" data-preset="1h">1 hr</button>
+          <button type="button" class="chip-btn" data-action="due-preset" data-preset="tonight">Tonight</button>
+          <button type="button" class="chip-btn" data-action="due-preset" data-preset="tomorrow">Tomorrow</button>
+          <button type="button" class="chip-btn" data-action="due-preset" data-preset="3d">3 days</button>
+          <button type="button" class="chip-btn" data-action="due-preset" data-preset="1w">1 week</button>
+          <button type="button" class="chip-btn" data-action="due-preset" data-preset="clear">None</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="submit" class="btn btn-gold">Accept Quest</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="goal-dialog">
+    <form id="goal-form" method="dialog">
+      <h2>New Campaign Goal</h2>
+      <label class="field"><span>Goal</span>
+        <input name="title" type="text" maxlength="80" required placeholder="e.g. Read 12 books" autocomplete="off">
+      </label>
+      <div class="row">
+        <label class="field"><span>Target</span><input name="target" type="number" min="1" max="100000" value="10" required inputmode="numeric"></label>
+        <label class="field"><span>Unit</span><input name="unit" type="text" maxlength="20" placeholder="books, miles…" autocomplete="off"></label>
+      </div>
+      <label class="field"><span>Stat trained</span><select name="stat" class="stat-select"></select></label>
+      <div class="actions">
+        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="submit" class="btn btn-gold">Begin Campaign</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="avatar-dialog">
+    <h2>Customize Hero</h2>
+    <div class="avatar-preview" id="avatar-preview"></div>
+    <div id="look-options"></div>
+    <div class="actions">
+      <button type="button" class="btn" data-action="randomize-look">🎲 Random</button>
+      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+      <button type="button" class="btn btn-gold" data-action="save-look">Save</button>
+    </div>
+  </dialog>
+
+  <!-- Export / import save (one dialog, two modes; filled in by app.js) -->
+  <!-- Sign in / create account (cloud.js) -->
+  <dialog id="account-dialog">
+    <h2>TaskCrawler Account</h2>
+    <p class="hint acct-hint">Sign in to keep your hero, gear and gold in sync on every device.</p>
+    <button type="button" class="btn google-btn" id="acct-google" data-action="acct-google">
+      <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Continue with Google
+    </button>
+    <div class="acct-or" id="acct-or">or use email</div>
+    <form id="acct-form">
+      <label class="field"><span>Email</span><input id="acct-email" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Password</span><input id="acct-pass" type="password" autocomplete="current-password" minlength="6" required></label>
+      <p class="acct-error" id="acct-error" hidden></p>
+      <div class="save-row">
+        <button type="submit" class="btn btn-gold" data-mode="signin">Sign in</button>
+        <button type="submit" class="btn" data-mode="signup">Create account</button>
+      </div>
+      <button type="button" class="link-btn" data-action="acct-reset">Forgot password?</button>
+    </form>
+    <div class="actions"><button type="button" class="btn" data-action="close-dialog">Close</button></div>
+  </dialog>
+
+  <!-- Both this device and the account changed: pick one (cloud.js) -->
+  <dialog id="sync-dialog">
+    <h2>Two Heroes Found</h2>
+    <p class="hint">This device and your account have different progress. Which hero do you want to keep? The other one is replaced.</p>
+    <button type="button" class="sync-choice" data-action="sync-keep-cloud">
+      <div class="sync-avatar" id="sync-cloud-avatar"></div>
+      <div><b>☁️ Hero in your account</b><span id="sync-cloud-info"></span></div>
+    </button>
+    <button type="button" class="sync-choice" data-action="sync-keep-local">
+      <div class="sync-avatar" id="sync-local-avatar"></div>
+      <div><b>📱 Hero on this device</b><span id="sync-local-info"></span></div>
+    </button>
+  </dialog>
+
+  <dialog id="save-dialog">
+    <h2 id="save-title">Export Save</h2>
+    <p class="hint" id="save-hint"></p>
+    <textarea id="save-code" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="save-row" id="save-actions"></div>
+    <input type="file" id="save-file" hidden>
+    <div class="actions"><button type="button" class="btn" data-action="close-dialog">Close</button></div>
+  </dialog>
+
+  <!-- ===== Celebration popup ===== -->
+  <div id="popup" class="popup" hidden>
+    <div class="popup-rays"></div>
+    <div class="popup-card">
+      <div class="popup-banner" id="popup-banner">NEW ACHIEVEMENT!</div>
+      <div class="popup-icon" id="popup-icon">🏆</div>
+      <h3 class="popup-name" id="popup-name"></h3>
+      <p class="popup-desc" id="popup-desc"></p>
+      <div class="sys-box"><span class="sys-label">SYSTEM:</span> <span id="popup-quip"></span></div>
+      <div class="popup-reward" id="popup-reward"></div>
+      <button class="btn btn-gold" id="popup-close">Claim Reward</button>
+    </div>
+  </div>
+
+  <div id="dice" class="dice" hidden>
+    <div class="d20" id="dice-num">20</div>
+    <div class="dice-caption" id="dice-caption"></div>
+  </div>
+
+  <!-- Boss slay / flee cutscenes (filled in by bosses.js) -->
+  <div id="cinematic" class="cinematic" hidden></div>
+
+  <div id="toasts"></div>
+  <canvas id="fx"></canvas>
+
+  <!-- Order matters: app.js uses things defined in the files before it -->
+  <script src="firebase-config.js"></script>
+  <script src="avatar.js"></script>
+  <script src="gear-pack.js"></script>
+  <script src="boss-art.js"></script>
+  <script src="bosses.js"></script>
+  <script src="app.js"></script>
+  <script src="reminders.js"></script>
+  <script src="cloud.js"></script>
+</body>
+</html>

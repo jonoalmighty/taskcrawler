@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Size and refresh settings for the widget.
+     updatePeriodMillis: Android refreshes it at most every 30 minutes on its own
+     (the app also refreshes it instantly every time it saves). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="140dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/quest_widget"
+    android:previewLayout="@layout/quest_widget"
+    android:description="@string/widget_description"
+    android:widgetCategory="home_screen" />

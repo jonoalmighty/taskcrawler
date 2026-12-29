@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TaskCrawler</string>
+    <string name="title_activity_main">TaskCrawler</string>
+    <string name="package_name">com.questlog.app</string>
+    <string name="custom_url_scheme">com.questlog.app</string>
+    <string name="widget_description">Your next 3 quests and this week\'s boss</string>
+</resources>

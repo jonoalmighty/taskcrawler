@@ -1,0 +1,17 @@
+{
+    "appId":  "com.questlog.app",
+    "appName":  "TaskCrawler",
+    "webDir":  "../quest-log",
+    "plugins":  {
+                    "FirebaseAuthentication":  {
+                                                   "skipNativeAuth":  true,
+                                                   "providers":  [
+                                                                     "google.com"
+                                                                 ]
+                                               },
+                    "LocalNotifications":  {
+                                               "smallIcon":  "ic_stat_taskcrawler",
+                                               "iconColor":  "#f5b942"
+                                           }
+                }
+}

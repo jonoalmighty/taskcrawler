@@ -1,0 +1,22 @@
+# Installed packages (recreate with: npm ci)
+node_modules/
+
+# Editor / IDE settings that are personal to this PC
+.idea/
+.vscode/
+*.iml
+
+# Build output (Android folder has its own detailed .gitignore too)
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# Signing keys: never publish these
+*.jks
+*.keystore
+
+# OS clutter and logs
+Thumbs.db
+.DS_Store
+*.log
