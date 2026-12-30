@@ -15,21 +15,48 @@
    moved to the hand/feet with an SVG translate().
    ========================================================== */
 
+/* Fantasy races. Each one changes the ears and adds its own features
+   (tusks, horns, tail, whiskers...). Picked when the hero is created.
+   skin = a suggested skin color, applied when you pick the race. */
+const RACES = {
+  human:     { label: 'Human',     icon: '🧑', line: 'Adaptable, stubborn, always busy.' },
+  elf:       { label: 'Elf',       icon: '🧝', line: 'Graceful and long-lived. Still late.' },
+  dwarf:     { label: 'Dwarf',     icon: '⛏️', line: 'Sturdy, bearded, loves a good list.', facial: 'beard' },
+  halfling:  { label: 'Halfling',  icon: '🍀', line: 'Small, cheerful, surprisingly brave.' },
+  gnome:     { label: 'Gnome',     icon: '🔧', line: 'Tiny tinkerer with a nose for detail.' },
+  orc:       { label: 'Orc',       icon: '🐗', line: 'Strong, loud, tusked and proud.', skin: '#6b8e3a' },
+  goblin:    { label: 'Goblin',    icon: '👺', line: 'Scrappy and sneaky. Ears like sails.', skin: '#8fc98f' },
+  demonkin:  { label: 'Demonkin',  icon: '😈', line: 'Horns, a tail and a devilish work ethic.', skin: '#c0504d' },
+  dragonkin: { label: 'Dragonkin', icon: '🐉', line: 'Scaled and fierce. Breath not included.', skin: '#4a90a4' },
+  catfolk:   { label: 'Catfolk',   icon: '🐱', line: 'Curious, agile, naps between quests.' },
+};
+
 const LOOK_OPTIONS = {
-  skin:      ['#fde0c5', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#8fc98f', '#9cc3e6'],
-  hairStyle: ['short', 'long', 'spiky', 'mohawk', 'bun', 'ponytail', 'bald'],
-  hairColor: ['#2b1d14', '#5a3825', '#a0522d', '#d4a017', '#e8e1d0', '#c0392b', '#2e86de', '#8e44ad'],
-  eyes:      ['#3b2a1a', '#2e86de', '#27ae60', '#8e44ad', '#c0392b', '#f1c40f'],
-  facial:    ['none', 'mustache', 'beard'],
-  outfit:    ['#1565c0', '#2e7d32', '#6a1b9a', '#b71c1c', '#5d4037', '#37474f', '#ef6c00', '#00838f'],
+  race:      Object.keys(RACES),
+  skin:      ['#fde0c5', '#f1c27d', '#e8c3a3', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#3d2817',
+              '#8fc98f', '#6b8e3a', '#9cc3e6', '#4a90a4', '#8e6fc1', '#c0504d', '#9aa0a6'],
+  hairStyle: ['short', 'long', 'spiky', 'mohawk', 'bun', 'ponytail', 'pigtails', 'braids', 'curly', 'afro', 'swept', 'buzz', 'bald'],
+  hairColor: ['#121212', '#2b1d14', '#5a3825', '#a0522d', '#d35400', '#d4a017', '#e8e1d0', '#c9ced6',
+              '#ff8fc8', '#e84393', '#c0392b', '#8e44ad', '#2e86de', '#48c9b0'],
+  eyes:      ['#3b2a1a', '#7f8c8d', '#2e86de', '#27ae60', '#8e44ad', '#ff6fae', '#c0392b', '#e67e22', '#f1c40f', '#e8f8ff'],
+  facial:    ['none', 'stubble', 'mustache', 'goatee', 'beard', 'longbeard'],
+  marks:     ['none', 'freckles', 'scar', 'warpaint', 'glasses', 'eyepatch'],
+  outfit:    ['#1565c0', '#2e7d32', '#6a1b9a', '#b71c1c', '#d81b60', '#f9a825', '#ef6c00', '#00838f',
+              '#5d4037', '#37474f', '#212121', '#eceff1'],
+  pants:     ['#3e2c22', '#5d4037', '#263238', '#212121', '#1b5e20', '#0d47a1', '#4a148c', '#795548'],
 };
 const LOOK_LABELS = {
-  skin: 'Skin', hairStyle: 'Hair style', hairColor: 'Hair color',
-  eyes: 'Eyes', facial: 'Facial hair', outfit: 'Tunic',
+  race: 'Race', skin: 'Skin', hairStyle: 'Hair style', hairColor: 'Hair color', eyes: 'Eyes',
+  facial: 'Facial hair', marks: 'Face marks', outfit: 'Tunic', pants: 'Pants',
+};
+// Friendly names for the word options (colors show as swatches instead)
+const OPTION_NAMES = {
+  swept: 'Side swept', buzz: 'Buzz cut', longbeard: 'Wizard beard', warpaint: 'War paint', eyepatch: 'Eye patch',
+  ...Object.fromEntries(Object.entries(RACES).map(([k, r]) => [k, `${r.icon} ${r.label}`])),
 };
 const DEFAULT_LOOK = {
-  skin: '#f1c27d', hairStyle: 'short', hairColor: '#5a3825',
-  eyes: '#3b2a1a', facial: 'none', outfit: '#1565c0',
+  race: 'human', skin: '#f1c27d', hairStyle: 'short', hairColor: '#5a3825',
+  eyes: '#3b2a1a', facial: 'none', marks: 'none', outfit: '#1565c0', pants: '#3e2c22',
 };
 
 const SLOTS = {
@@ -303,43 +330,157 @@ function placeItem(item) {
 
 /* ---------- Hair ---------- */
 const HAIR_FRONT_SHORT = 'M56 82 Q52 32 100 30 Q148 32 144 82 Q138 62 124 56 Q104 64 80 56 Q64 62 56 82Z';
+// Two mirrored copies of a shape (left side as drawn, right side flipped around x=100)
+const mirror = (svg) => `${svg}<g transform="translate(200 0) scale(-1 1)">${svg}</g>`;
+
 function hairBack(L) {
   const c = L.hairColor;
   switch (L.hairStyle) {
     case 'long':     return `<path d="M52 70 Q50 26 100 26 Q150 26 148 70 L154 148 Q132 158 118 146 L82 146 Q68 158 46 148Z" fill="${c}"/>`;
     case 'bun':      return `<circle cx="100" cy="28" r="17" fill="${c}" stroke="#0003" stroke-width="2"/>`;
     case 'ponytail': return `<path d="M132 50 Q172 60 162 132 Q152 112 140 100 Q150 80 132 62Z" fill="${c}"/>`;
+    // Two bunches tied high on the sides of the head
+    case 'pigtails': return mirror(`<path d="M62 52 Q20 50 22 118 Q30 108 36 118 Q38 100 44 110 Q40 78 66 66Z" fill="${c}" stroke="#0003" stroke-width="2"/>`);
+    case 'afro':     return `<circle cx="100" cy="64" r="62" fill="${c}" stroke="#0003" stroke-width="2"/>`;
+    case 'curly':    return `<path d="M50 70 Q46 24 100 22 Q154 24 150 70 L152 112 Q140 124 130 110 L70 110 Q60 124 48 112Z" fill="${c}"/>`;
     default:         return '';
   }
 }
 function hairFront(L) {
   const c = L.hairColor;
-  const p = (d) => `<path d="${d}" fill="${c}" stroke="#0003" stroke-width="2"/>`;
+  const p = (d, extra = '') => `<path d="${d}" fill="${c}" stroke="#0003" stroke-width="2" ${extra}/>`;
   switch (L.hairStyle) {
-    case 'spiky':  return p('M56 84 L52 50 L66 54 L66 30 L82 42 L92 18 L104 38 L118 20 L124 44 L140 34 L136 56 L150 54 L144 84 Q136 62 120 58 Q100 66 80 58 Q64 62 56 84Z');
+    // one solid shape: spikes all round the crown, fringe across the forehead
+    case 'spiky':  return p('M56 84 L50 60 L58 58 L48 38 L66 46 L64 22 L80 36 L88 10 L100 32 L112 10 L120 36 L136 22 L134 46 L152 38 L142 58 L150 60 L144 84 Q138 62 124 56 Q104 64 80 56 Q64 62 56 84Z');
     case 'mohawk': return p('M88 58 L84 30 L92 6 L100 16 L108 4 L116 28 L112 58 Q100 62 88 58Z');
     case 'bald':   return `<ellipse cx="86" cy="50" rx="12" ry="6" fill="#fff" opacity=".25"/>`;
+    case 'buzz':   return p(HAIR_FRONT_SHORT, 'fill-opacity=".55" stroke="none"');
+    case 'swept':  return p('M56 86 Q48 30 104 28 Q152 30 145 80 Q140 58 122 52 Q98 48 76 66 Q62 76 56 86Z');
+    case 'afro':   return p('M56 78 Q56 34 100 32 Q144 34 144 78 Q130 58 100 58 Q70 58 56 78Z');
+    case 'pigtails':
+      // fringe + a hair tie on each bunch
+      return p(HAIR_FRONT_SHORT) + mirror('<circle cx="60" cy="58" r="5.5" fill="#ff5fa2" stroke="#0004" stroke-width="1.5"/>');
+    case 'braids':
+      // fringe + a braid hanging over each shoulder
+      return p(HAIR_FRONT_SHORT) + mirror([96, 110, 124, 138, 151].map((y, i) =>
+        `<ellipse cx="${58 - i * .6}" cy="${y}" rx="${7 - i * .4}" ry="8" fill="${c}" stroke="#0003" stroke-width="1.5"/>`).join('') +
+        `<rect x="51" y="158" width="11" height="4" rx="2" fill="#c9a227"/>`);
+    case 'curly': {
+      // a ring of curls along the hairline
+      const curls = [];
+      for (let a = -172; a <= -8; a += 16) {
+        const r = (a * Math.PI) / 180;
+        curls.push(`<circle cx="${(100 + 44 * Math.cos(r)).toFixed(1)}" cy="${(74 + 40 * Math.sin(r)).toFixed(1)}" r="12" fill="${c}" stroke="#0003" stroke-width="1.5"/>`);
+      }
+      return p('M58 78 Q58 36 100 34 Q142 36 142 78 Q128 60 100 60 Q72 60 58 78Z') + curls.join('');
+    }
     default:       return p(HAIR_FRONT_SHORT);
   }
 }
 
+/* ---------- Races ---------- */
+// Ears sit behind the head circle, so only the part sticking out shows
+function earsSVG(L) {
+  const ear = (d) => mirror(`<path d="${d}" fill="${L.skin}" stroke="#0003" stroke-width="2" stroke-linejoin="round"/>`);
+  switch (L.race) {
+    case 'elf':       return ear('M62 70 L24 50 Q38 82 62 96Z');                       // long and pointed
+    case 'halfling':  case 'gnome': return ear('M62 72 L40 60 Q42 86 62 94Z');        // small points
+    case 'orc':       case 'demonkin': return ear('M62 72 L38 62 Q42 88 62 96Z');
+    case 'goblin':    return ear('M62 70 L10 66 Q30 98 62 98Z');                       // huge, sideways
+    case 'dragonkin': return ear('M62 74 L44 70 L50 80 L42 86 L62 94Z');               // finned
+    case 'catfolk':   return '';                                                        // ears are on top instead
+    default:          return `<circle cx="56" cy="82" r="8" fill="${L.skin}"/><circle cx="144" cy="82" r="8" fill="${L.skin}"/>`;
+  }
+}
+// Things on top of the hair: horns and cat ears (a helmet covers them)
+function raceTopSVG(L) {
+  switch (L.race) {
+    case 'demonkin':  return mirror('<path d="M78 44 Q58 34 62 8 Q72 28 88 38Z" fill="#3b2a2a" stroke="#0006" stroke-width="2"/>');
+    case 'dragonkin': return mirror('<path d="M72 46 Q50 42 36 20 Q58 28 80 38Z" fill="#e8dcc0" stroke="#0005" stroke-width="2"/>');
+    case 'catfolk':   return mirror(`<path d="M62 52 L66 14 L92 38Z" fill="${L.hairColor}" stroke="#0004" stroke-width="2"/><path d="M68 44 L70 24 L84 38Z" fill="#ff9fbf"/>`);
+    default:          return '';
+  }
+}
+// Tails go behind the legs
+function tailSVG(L) {
+  switch (L.race) {
+    case 'demonkin':  return `<path d="M112 168 Q156 182 158 142" stroke="#3b2a2a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M158 132 L150 146 L166 146Z" fill="#3b2a2a"/>`;
+    case 'dragonkin': return `<path d="M110 166 Q160 196 178 160 Q160 184 112 182Z" fill="${L.skin}" stroke="#0004" stroke-width="2"/>`;
+    case 'catfolk':   return `<path d="M114 170 Q166 178 160 126" stroke="${L.hairColor}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    default:          return '';
+  }
+}
+// Noses, tusks, scales and whiskers, drawn over the face
+function raceFaceSVG(L) {
+  switch (L.race) {
+    case 'orc':       return '<path d="M86 110 L89 96 L93 109Z M107 109 L111 96 L114 110Z" fill="#f4ecd8" stroke="#0004" stroke-width="1"/>';
+    case 'gnome':     return `<ellipse cx="100" cy="95" rx="9" ry="7.5" fill="${L.skin}" stroke="#0003" stroke-width="2"/><ellipse cx="97" cy="93" rx="3" ry="2" fill="#fff" opacity=".35"/>`;
+    case 'dwarf':     return `<ellipse cx="100" cy="94" rx="6.5" ry="6" fill="${L.skin}" stroke="#0003" stroke-width="2"/>`;
+    case 'goblin':    return `<path d="M98 86 L116 99 L98 100Z" fill="${L.skin}" stroke="#0003" stroke-width="2" stroke-linejoin="round"/>`;
+    case 'dragonkin': return '<g fill="#0002">' + [[70, 62], [78, 56], [130, 62], [122, 56], [64, 92], [136, 92]].map(([x, y]) => `<path d="M${x - 4} ${y} Q${x} ${y - 5} ${x + 4} ${y}"/>`).join('') + '</g>' +
+                             '<circle cx="96" cy="95" r="1.6" fill="#0006"/><circle cx="104" cy="95" r="1.6" fill="#0006"/>';
+    case 'catfolk':   return '<path d="M96 93 L104 93 L100 98Z" fill="#ff7aa8"/>' +
+                             mirror('<path d="M86 98 L62 94 M86 101 L62 103" stroke="#0005" stroke-width="1.2" stroke-linecap="round"/>');
+    default:          return '';
+  }
+}
+// Dragonkin and catfolk have slit pupils
+const slitEyes = (L) => (L.race === 'dragonkin' || L.race === 'catfolk');
+
+/* ---------- Facial hair ----------
+   The beard follows the jaw from the sideburns down past the chin, and
+   always comes with a mustache so the two connect. */
+const BEARD_FULL = 'M57 68 Q53 112 72 130 Q100 150 128 130 Q147 112 143 68 L136 70 Q135 100 120 108 Q100 118 80 108 Q65 100 64 70Z';
+const BEARD_LONG = 'M57 68 Q53 112 70 132 Q90 168 100 182 Q110 168 130 132 Q147 112 143 68 L136 70 Q135 100 120 108 Q100 118 80 108 Q65 100 64 70Z';
+const STACHE = 'M80 102 Q88 92 100 98 Q112 92 120 102 Q113 108 100 103 Q87 108 80 102Z';
+function facialHairSVG(L) {
+  const c = L.hairColor;
+  const fill = (d, extra = '') => `<path d="${d}" fill="${c}" ${extra}/>`;
+  const stache = fill(STACHE, 'stroke="#0003" stroke-width="1.5"');
+  switch (L.facial) {
+    case 'stubble':   return fill(BEARD_FULL, 'opacity=".28"') + fill(STACHE, 'opacity=".35"');
+    case 'mustache':  return stache;
+    case 'goatee':    return fill('M88 110 Q100 132 112 110 Q100 116 88 110Z', 'stroke="#0003" stroke-width="1.5"') + stache;
+    case 'beard':     return fill(BEARD_FULL, 'stroke="#0003" stroke-width="2"') + stache;
+    case 'longbeard': return fill(BEARD_LONG, 'stroke="#0003" stroke-width="2"') +
+                             `<path d="M88 128 Q96 150 100 170 M112 128 Q104 150 100 170" stroke="#0002" stroke-width="2" fill="none"/>` + stache;
+    default:          return '';
+  }
+}
+
+/* ---------- Face marks ---------- */
+function marksSVG(L) {
+  switch (L.marks) {
+    case 'freckles': return '<g fill="#a0522d" opacity=".55">' + [[72, 94], [77, 98], [70, 99], [128, 94], [123, 98], [130, 99]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join('') + '</g>';
+    case 'scar':     return '<path d="M74 70 L92 98" stroke="#9e3b33" stroke-width="2.5" stroke-linecap="round"/><path d="M78 80 L84 77 M82 87 L88 84" stroke="#9e3b33" stroke-width="1.6" stroke-linecap="round"/>';
+    case 'warpaint': return '<path d="M72 93 L92 93 M108 93 L128 93" stroke="#c0392b" stroke-width="3.5" stroke-linecap="round"/><path d="M100 54 L100 66" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>';
+    case 'glasses':  return '<g fill="#ffffff22" stroke="#2b2b2b" stroke-width="2.5"><circle cx="84" cy="84" r="10"/><circle cx="116" cy="84" r="10"/></g><path d="M94 83 Q100 79 106 83 M74 82 L58 78 M126 82 L142 78" stroke="#2b2b2b" stroke-width="2.5" fill="none"/>';
+    case 'eyepatch': return '<path d="M58 66 L142 98" stroke="#1a1a1a" stroke-width="3"/><ellipse cx="116" cy="85" rx="10" ry="9" fill="#1a1a1a"/>';
+    default:         return '';
+  }
+}
+
 function faceSVG(L) {
-  const mouth = '<path d="M92 102 Q100 109 108 102" stroke="#5d2e1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
-  const beard = `<path d="M62 88 Q64 128 100 134 Q136 128 138 88 Q126 110 100 112 Q74 110 62 88Z" fill="${L.hairColor}"/>`;
-  const stache = `<path d="M85 100 Q93 93 100 98 Q107 93 115 100 Q107 105 100 101 Q93 105 85 100Z" fill="${L.hairColor}"/>`;
-  const facial = L.facial === 'beard' ? beard + mouth : L.facial === 'mustache' ? mouth + stache : mouth;
+  const mouth = '<path d="M92 104 Q100 111 108 104" stroke="#5d2e1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  const pupils = slitEyes(L)
+    ? '<rect x="83" y="78" width="2" height="12" rx="1" fill="#111"/><rect x="115" y="78" width="2" height="12" rx="1" fill="#111"/>'
+    : '<circle cx="86" cy="81" r="2" fill="#fff"/><circle cx="118" cy="81" r="2" fill="#fff"/>';
   return `
     <rect x="91" y="104" width="18" height="14" fill="${L.skin}"/>
-    <circle cx="56" cy="82" r="8" fill="${L.skin}"/><circle cx="144" cy="82" r="8" fill="${L.skin}"/>
+    ${earsSVG(L)}
     <circle cx="100" cy="78" r="44" fill="${L.skin}" stroke="#0002" stroke-width="2"/>
     <ellipse cx="76" cy="98" rx="7" ry="4" fill="#ff6b6b" opacity=".25"/>
     <ellipse cx="124" cy="98" rx="7" ry="4" fill="#ff6b6b" opacity=".25"/>
     <g class="eyes">
       <ellipse cx="84" cy="84" rx="5.5" ry="7" fill="${L.eyes}"/><ellipse cx="116" cy="84" rx="5.5" ry="7" fill="${L.eyes}"/>
-      <circle cx="86" cy="81" r="2" fill="#fff"/><circle cx="118" cy="81" r="2" fill="#fff"/>
+      ${pupils}
     </g>
     <path d="M76 72 Q84 67 92 71 M108 71 Q116 67 124 72" stroke="${L.hairColor}" stroke-width="3" fill="none" stroke-linecap="round"/>
-    ${facial}`;
+    ${mouth}
+    ${raceFaceSVG(L)}
+    ${facialHairSVG(L)}
+    ${L.race === 'orc' && L.facial !== 'none' && L.facial !== 'stubble' ? raceFaceSVG(L) : ''}
+    ${marksSVG(L)}`;
 }
 
 /* ---------- The full avatar ----------
@@ -375,8 +516,9 @@ function avatarSVG(look, equip = {}, opts = {}) {
     '<ellipse cx="100" cy="226" rx="58" ry="8" fill="#000" opacity=".35"/>',
     back ? placeItem(back) : '',
     hairBack(L),
+    tailSVG(L),
     // legs + boots
-    `<rect x="78" y="166" width="18" height="44" rx="6" fill="#3e2c22"/><rect x="104" y="166" width="18" height="44" rx="6" fill="#3e2c22"/>
+    `<rect x="78" y="166" width="18" height="44" rx="6" fill="${L.pants}"/><rect x="104" y="166" width="18" height="44" rx="6" fill="${L.pants}"/>
      <rect x="74" y="204" width="24" height="16" rx="5" fill="#24170f"/><rect x="102" y="204" width="24" height="16" rx="5" fill="#24170f"/>`,
     // arms + tunic + belt
     `<rect x="46" y="118" width="20" height="52" rx="10" fill="${L.outfit}" stroke="#0004" stroke-width="2"/>
@@ -387,6 +529,7 @@ function avatarSVG(look, equip = {}, opts = {}) {
     body ? placeItem(body) : '',
     faceSVG(L),
     hairFront(L),
+    raceTopSVG(L),
     head ? placeItem(head) : '',
     // offhand: shields go in FRONT of the hand, torches/books BEHIND it
     off && off.front ? hand(56) + placeItem(off) : (off ? placeItem(off) : '') + hand(56),

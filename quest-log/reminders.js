@@ -21,7 +21,10 @@
 const REMIND_LEADS = {           // Settings choice → minutes before the deadline
   off: null, '15': 15, '60': 60, '180': 180, '1440': 1440,
 };
-const TEST_ID = 1; // quest alerts always use 2 or more, so the test never clashes
+// Alert IDs: 1 = test, 11-13 = come-back reminders, 200+ = quest deadlines
+const TEST_ID = 1;
+const NUDGE_IDS = [11, 12, 13];
+const RESERVED_IDS = new Set([TEST_ID, ...NUDGE_IDS]);
 const leadLabel = (min) => (min >= 1440 ? `${min / 1440} day` : min >= 60 ? `${min / 60} hour${min > 60 ? 's' : ''}` : `${min} minutes`);
 
 // The plugin only exists inside the Android app; in a browser this is null
@@ -32,11 +35,12 @@ const NativeNotify = (() => {
 })();
 
 // Android wants number IDs. Turn the quest's text ID into a steady number:
-// even = early warning, odd = "due now". Below 2 billion to fit a Java int.
+// even = early warning, odd = "due now". Always 200 or more (the low numbers are
+// reserved above) and below 2.1 billion to fit a Java int.
 function remindId(questId) {
   let h = 7;
   for (const ch of String(questId)) h = (h * 31 + ch.charCodeAt(0)) % 1000000000;
-  return (h + 1) * 2;
+  return (h + 100) * 2;
 }
 
 // Work out every alert that should exist right now
@@ -83,6 +87,7 @@ async function askNotifyPermission() {
   const result = await notifyPermission();
   renderReminderSetting();
   scheduleReminders();
+  scheduleNudges();
   return result;
 }
 
@@ -93,6 +98,7 @@ let webTimers = [];
 
 // Called after every save. Waits a moment so 10 quick saves = 1 reschedule.
 function scheduleReminders() {
+  scheduleNudges(); // playing counts as "being here": restart the come-back countdown (and pick up a new hero name)
   clearTimeout(remindTimer);
   remindTimer = setTimeout(() => { syncReminders().catch((err) => console.warn('reminders', err)); }, 800);
 }
@@ -110,7 +116,7 @@ async function syncReminders() {
 async function syncNative(plan) {
   // Throw away every alarm we set before, then set the new plan
   const pending = await NativeNotify.getPending();
-  const old = (pending.notifications || []).filter((n) => n.id !== TEST_ID).map((n) => ({ id: n.id }));
+  const old = (pending.notifications || []).filter((n) => !RESERVED_IDS.has(n.id)).map((n) => ({ id: n.id }));
   if (old.length) await NativeNotify.cancel({ notifications: old });
   if (!plan.length) return;
 
@@ -241,8 +247,66 @@ function addQuestToCalendar(id) {
   }
 }
 
+/* ----- Come-back reminders ("we miss you") ---------------
+   Every time the app opens we set three alarms counted from now:
+   3 days, 1 week and 1 month later, at 6 PM. Opening the app again
+   cancels them and starts the count over, so they only ever ring if
+   you really stay away. Android app only: a website can't wake itself
+   up when it's closed. */
+const NUDGES = [
+  { id: 11, days: 3,
+    title: () => '🕯️ The torches are burning low…',
+    body: (name) => `It's been 3 days, ${name}. Your quest log is gathering dust. One small quest?` },
+  { id: 12, days: 7,
+    title: () => (state.boss && state.boss.status === 'active' ? `👹 ${bossDef(state.boss.key).name} grows bolder` : '👹 The dungeon grows bolder'),
+    body: (name) => `A whole week without a crawl, ${name}. Your quests won't slay themselves.` },
+  { id: 13, days: 30,
+    title: () => '💀 Your gear is rusting',
+    body: (name) => `A month away, ${name}? The bazaar misses your gold. Come back and claim your glory.` },
+];
+
+function nudgePlan(from = Date.now()) {
+  const name = state.hero.name || 'Crawler';
+  return NUDGES.map((n) => {
+    const at = new Date(from);
+    at.setDate(at.getDate() + n.days);
+    at.setHours(18, 0, 0, 0); // 6 PM that day: not in the middle of the night
+    return { id: n.id, at: at.getTime(), title: n.title(), body: n.body(name) };
+  });
+}
+
+let nudgeTimer = 0;
+function scheduleNudges() {
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => { syncNudges().catch((err) => console.warn('nudges', err)); }, 1500);
+}
+
+async function syncNudges() {
+  if (!NativeNotify) return; // web: not possible without a push server
+  await NativeNotify.cancel({ notifications: NUDGE_IDS.map((id) => ({ id })) });
+  if (!state.settings.nudges || (await notifyPermission()) !== 'granted') return;
+  await NativeNotify.schedule({
+    notifications: nudgePlan().map((p) => ({
+      id: p.id, title: p.title, body: p.body,
+      schedule: { at: new Date(p.at), allowWhileIdle: true },
+      isExactNotification: false, // a few minutes late doesn't matter for these
+      channelId: 'comeback',
+      smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942',
+    })),
+  });
+}
+
+function renderNudgeSetting() {
+  const hint = $('#nudge-hint');
+  if (!hint) return;
+  hint.textContent = !NativeNotify
+    ? 'Android app only: a website can\'t send alerts while it\'s closed.'
+    : state.settings.nudges ? 'If you stay away, TaskCrawler sends a reminder at 6 PM on day 3, day 7 and day 30. Opening the app resets the countdown.' : 'Come-back reminders are off.';
+}
+
 /* ----- Settings panel ------------------------------------ */
 async function renderReminderSetting() {
+  renderNudgeSetting();
   const select = $('#remind-select');
   if (!select) return;
   select.value = state.settings.remind;
@@ -281,6 +345,12 @@ document.addEventListener('click', (e) => {
   if (btn.dataset.action === 'quest-calendar') addQuestToCalendar(btn.dataset.id);
 });
 
+$('#nudge-toggle').addEventListener('change', async () => {
+  if (state.settings.nudges) await askNotifyPermission();
+  scheduleNudges();
+  renderNudgeSetting();
+});
+
 $('#remind-select').addEventListener('change', async (e) => {
   state.settings.remind = e.target.value in REMIND_LEADS ? e.target.value : '60';
   save();
@@ -300,14 +370,20 @@ if (NativeNotify) {
     description: 'Warnings before a quest is due',
     importance: 4, visibility: 1, vibration: true, // 4 = high: pops up on screen
   }).catch(() => {});
+  NativeNotify.createChannel({
+    id: 'comeback', name: 'Come-back reminders',
+    description: 'A nudge if you haven\'t opened TaskCrawler in a while',
+    importance: 3, visibility: 1, vibration: true, // 3 = default: sound, no pop-up
+  }).catch(() => {});
   // Tapping an alert opens the app on the Quests tab
   NativeNotify.addListener('localNotificationActionPerformed', () => switchView('quests'));
 }
 
 // Coming back to the app: re-plan (deadlines may have passed meanwhile)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { lastPlanKey = ''; scheduleReminders(); renderReminderSetting(); }
+  if (document.visibilityState === 'visible') { lastPlanKey = ''; scheduleReminders(); scheduleNudges(); renderReminderSetting(); }
 });
 
 renderReminderSetting();
 scheduleReminders();
+scheduleNudges(); // opening the app restarts the 3-day / 1-week / 1-month countdown

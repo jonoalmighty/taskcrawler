@@ -1,8 +1,8 @@
 /* Service worker: lets the app open with no internet connection.
    Strategy is "network first, fall back to cache": when online you
    always get the newest code; when offline you get the last saved copy. */
-const CACHE = 'questlog-v14';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './cloud.js', './reminders.js', './firebase-config.js', './avatar.js', './gear-pack.js', './boss-art.js', './bosses.js', './manifest.json',
+const CACHE = 'questlog-v22';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './cloud.js', './wordfilter.js', './leaderboard.js', './gate.js', './reminders.js', './updater.js', './firebase-config.js', './avatar.js', './gear-pack.js', './boss-art.js', './bosses.js', './manifest.json',
                 './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

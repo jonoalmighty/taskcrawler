@@ -87,7 +87,8 @@ public class QuestWidgetProvider extends AppWidgetProvider {
                 String color;
                 String text;
                 if (q.optBoolean("daily", false)) {
-                    color = "#5ec8ff"; text = "daily";
+                    color = "#5ec8ff"; text = q.optString("repeat", "daily"); // daily / weekly / monthly
+                    if (text.isEmpty()) text = "daily";
                 } else if (due <= 0) {
                     color = "#7d7466"; text = "";
                 } else {

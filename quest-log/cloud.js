@@ -30,6 +30,9 @@ const CLOUD = {
   conflict: null,   // the account's save while we wait for "which hero?"
   status: '',       // short text shown in Settings
   syncedAt: 0,      // when we last finished a sync (for "synced 2m ago")
+  authKnown: false, // Firebase has told us whether someone is signed in (gate.js waits for this)
+  synced: false,    // the first sync after signing in has finished
+  failed: false,    // Firebase couldn't load (offline on a first visit, blocked, ...)
 };
 
 /* ---------- Bookkeeping kept on the device ----------
@@ -103,6 +106,7 @@ async function initCloud() {
   } catch (err) {
     console.warn('Accounts unavailable', err);
     CLOUD.status = 'Accounts are unavailable right now.';
+    CLOUD.failed = true;
   }
   renderAccount();
 }
@@ -111,11 +115,17 @@ async function onAuthChanged(user) {
   if (CLOUD.unsub) { CLOUD.unsub(); CLOUD.unsub = null; }
   CLOUD.user = user || null;
   CLOUD.conflict = null;
+  CLOUD.authKnown = true;
+  CLOUD.synced = false;
   CLOUD.status = user ? 'Syncing…' : '';
   renderAccount();
+  if (typeof LB !== 'undefined') { LB.cache = {}; LB.lastCard = ''; } // leaderboard belongs to the old user
   if (!user) return;
   await cloudInitialSync();
   if (CLOUD.user !== user) return; // signed out meanwhile
+  CLOUD.synced = true;
+  renderAccount();
+  if (typeof publishCard === 'function') publishCard(); // make sure this hero is on the leaderboard
   CLOUD.unsub = userDoc().onSnapshot(onRemoteChange, (err) => {
     console.warn('Live sync stopped', err);
     CLOUD.status = 'Live sync paused. Tap Sync now.';
@@ -185,6 +195,7 @@ async function cloudPush() {
     setLastSynced(at);
     if (state.updatedAt === at) setDirty(false); // nothing new happened while uploading
     CLOUD.status = '';
+    if (typeof publishCard === 'function') publishCard(); // leaderboard.js
   } catch (err) {
     console.warn('Upload failed', err);
     CLOUD.status = 'Could not save to your account. Will retry on the next change.';
@@ -220,9 +231,17 @@ function applyRemote(remote) {
 }
 
 /* ---------- "Which hero do you want to keep?" ---------- */
+// What a save contains, in one short line: what the account keeps besides the avatar
+function progressLine(s) {
+  const open = (s.quests || []).filter((q) => !q.done).length;
+  const goals = (s.goals || []).length;
+  const boss = s.boss && s.boss.status === 'active' ? ' · 👹 boss in progress' : '';
+  return `📜 ${open} open quest${open === 1 ? '' : 's'} · 🏰 ${goals} goal${goals === 1 ? '' : 's'}${boss}`;
+}
+
 function heroLine(s, when) {
   const ago = when ? ` · saved ${timeAgo(when)}` : '';
-  return `${esc(s.hero.name)} · Level ${s.hero.level} · 🪙 ${s.hero.gold} · 🏆 ${Object.keys(s.achievements || {}).length}${ago}`;
+  return `<b>${esc(s.hero.name)}</b> · Level ${s.hero.level} · 🪙 ${s.hero.gold} · 🏆 ${Object.keys(s.achievements || {}).length}<br>${progressLine(s)}${ago}`;
 }
 
 function askWhichHero(remote) {
@@ -280,14 +299,6 @@ function showAuthError(msg) {
   el.hidden = !msg;
 }
 
-function openAccountDialog() {
-  if (!CLOUD.enabled) { toast('Accounts aren\'t set up yet.'); return; }
-  showAuthError('');
-  $('#acct-google').hidden = !googleAvailable();
-  $('#acct-or').hidden = !googleAvailable();
-  $('#account-dialog').showModal();
-}
-
 async function emailAuth(mode) {
   const email = $('#acct-email').value.trim();
   const pass = $('#acct-pass').value;
@@ -296,7 +307,6 @@ async function emailAuth(mode) {
     if (mode === 'signup') await CLOUD.auth.createUserWithEmailAndPassword(email, pass);
     else await CLOUD.auth.signInWithEmailAndPassword(email, pass);
     $('#acct-pass').value = '';
-    $('#account-dialog').close();
     toast(mode === 'signup' ? '🔐 Account created! Your hero is being saved to it.' : '🔐 Signed in.');
   } catch (err) {
     showAuthError(authMessage(err));
@@ -340,7 +350,6 @@ async function googleSignIn() {
         throw err;
       }
     }
-    $('#account-dialog').close();
     toast('🔐 Signed in with Google.');
   } catch (err) {
     if (err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) return;
@@ -349,11 +358,24 @@ async function googleSignIn() {
   }
 }
 
+// The hero lives in the account. When you sign out, this device forgets its copy,
+// so the next person to sign in here starts from THEIR account, not yours.
+function forgetLocalHero() {
+  localStorage.removeItem(SAVE_KEY);
+  setSyncMeta({ dirty: false, last: {} });
+  state = freshState();
+  save({ touch: false });
+  render();
+}
+
 async function cloudSignOut() {
-  if (isDirty() && CLOUD.user && !CLOUD.conflict) await cloudPush(); // send the last changes first
+  if (!CLOUD.user) return;
+  if (isDirty() && !CLOUD.conflict) await cloudPush(); // send the last changes first
+  if (isDirty() && !confirm('Your latest progress hasn\'t reached your account yet (are you offline?).\n\nSign out anyway and lose those changes?')) return;
   try { const n = nativeGoogle(); if (n && n.signOut) await n.signOut(); } catch { /* not signed in natively */ }
   await CLOUD.auth.signOut();
-  toast('🚪 Signed out. Your hero also stays on this device.');
+  forgetLocalHero();
+  toast('🚪 Signed out. Your hero is safe in your account.');
 }
 
 async function deleteAccount() {
@@ -361,8 +383,10 @@ async function deleteAccount() {
   if (!confirm('Delete your TaskCrawler account?\n\nThe hero saved in your account is erased. The copy on this device stays until you reset it.')) return;
   try {
     if (CLOUD.unsub) { CLOUD.unsub(); CLOUD.unsub = null; }
+    if (typeof removeCard === 'function') await removeCard(); // take the hero off the leaderboard too
     await userDoc().delete();
     await CLOUD.user.delete();
+    forgetLocalHero();
     toast('🗑️ Account deleted.');
   } catch (err) {
     toast(authMessage(err));
@@ -377,7 +401,7 @@ async function syncNow() {
   await cloudInitialSync();
 }
 
-/* ---------- Hero → Settings: the Account box ---------- */
+/* ---------- Settings tab: the Account box ---------- */
 function timeAgo(t) {
   const s = Math.round((Date.now() - t) / 1000);
   if (s < 60) return 'just now';
@@ -390,32 +414,102 @@ function renderAccount() {
   const box = $('#account-box');
   if (!box) return;
   box.hidden = !cloudConfigured();
+  $('#account-wrap').hidden = box.hidden; // the whole Account section in Settings
   if (box.hidden) return;
   let status, actions;
   if (!CLOUD.enabled) {
     status = CLOUD.status || 'Connecting…';
     actions = '';
   } else if (!CLOUD.user) {
-    status = '☁️ Not signed in. Your hero is only saved on this device.';
-    actions = '<button class="btn btn-gold" data-action="acct-open">🔐 Sign in / Create account</button>';
+    status = '☁️ Not signed in. Your progress is only saved on this device.<br><span class="acct-sync">Sign in to back up everything (quests, goals, boss battles, XP, gold, trophies and gear) and play on any device.</span>';
+    actions = ''; // signing in happens on the login screen (gate.js)
   } else {
     const who = esc(CLOUD.user.email || CLOUD.user.displayName || 'your account');
     const sync = CLOUD.status ? esc(CLOUD.status) : (CLOUD.syncedAt ? `Synced ${timeAgo(CLOUD.syncedAt)}` : 'Synced');
-    status = `☁️ Signed in as <b>${who}</b><br><span class="acct-sync">${sync}</span>`;
+    status = `☁️ Signed in as <b>${who}</b><br><span class="acct-sync">${sync}</span>` +
+      `<div class="acct-saved">Saved to your account: everything. ${progressLine(state)} · Lv ${state.hero.level} · 🪙 ${state.hero.gold} · 🏆 ${Object.keys(state.achievements).length} · gear and look</div>`;
     actions = '<button class="btn" data-action="acct-sync">🔄 Sync now</button>' +
               '<button class="btn" data-action="acct-signout">🚪 Sign out</button>';
   }
   $('#account-status').innerHTML = status;
   $('#account-actions').innerHTML = actions;
   $('#account-delete').hidden = !CLOUD.user;
+  if (typeof renderGate === 'function') renderGate(); // gate.js: login / create-hero screens
 }
+
+/* ---------- Report a Bug ----------
+   Reports go into the Firestore collection "bugReports" in your Firebase
+   project. Read them in the Firebase console: Firestore Database → Data →
+   bugReports. Players don't need an account to send one, and nobody can
+   read reports from inside the app (the security rules only allow adding). */
+function openBugDialog() {
+  $('#bug-error').hidden = true;
+  $('#bug-send').disabled = false;
+  $('#bug-dialog').showModal();
+}
+
+// Facts that help you reproduce a bug. Nothing personal unless the player types it.
+function bugDeviceInfo() {
+  const cap = window.Capacitor;
+  const native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  const platform = native ? 'android-app' : /iPad|iPhone|iPod/.test(navigator.userAgent) ? 'iphone-web' : /Android/.test(navigator.userAgent) ? 'android-web' : 'desktop-web';
+  const installed = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  return {
+    platform: platform + (installed && !native ? ' (home screen)' : ''),
+    device: `${navigator.userAgent.slice(0, 300)} | screen ${screen.width}x${screen.height} | lang ${navigator.language}`,
+    hero: `level ${state.hero.level}, ${state.quests.length} quests, ${state.goals.length} goals, boss: ${state.boss ? state.boss.status : 'none'}`,
+    errors: (window.RECENT_ERRORS || []).slice(-10).join('\n').slice(0, 3000),
+  };
+}
+
+async function sendBugReport() {
+  const message = $('#bug-message').value.trim();
+  const err = $('#bug-error');
+  if (!message) return;
+  if (!CLOUD.db) {
+    err.textContent = navigator.onLine === false
+      ? 'You seem to be offline. Connect to the internet and try again.'
+      : 'Reports can\'t be sent right now. Please try again in a minute.';
+    err.hidden = false;
+    return;
+  }
+  const withDevice = $('#bug-device').checked;
+  const info = withDevice ? bugDeviceInfo() : { platform: '', device: '', hero: '', errors: '' };
+  const report = {
+    type: $('#bug-type').value,
+    message: message.slice(0, 2000),
+    contact: $('#bug-contact').value.trim().slice(0, 200),
+    version: APP_VERSION,
+    platform: info.platform, device: info.device, hero: info.hero, errors: info.errors,
+    uid: CLOUD.user ? CLOUD.user.uid : '',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  $('#bug-send').disabled = true;
+  err.hidden = true;
+  try {
+    await CLOUD.db.collection('bugReports').add(report);
+    $('#bug-dialog').close();
+    $('#bug-form').reset();
+    toast('🐞 Report sent! The developer has been summoned. Thank you, ' + (state.hero.name || 'Crawler') + '.');
+  } catch (e) {
+    console.warn('Bug report failed', e);
+    err.textContent = e && e.code === 'permission-denied'
+      ? 'The report was blocked by the server. (Developer: update the Firestore rules for bugReports.)'
+      : 'Couldn\'t send the report. Check your connection and try again.';
+    err.hidden = false;
+  } finally {
+    $('#bug-send').disabled = false;
+  }
+}
+
+$('#bug-form').addEventListener('submit', (e) => { e.preventDefault(); sendBugReport(); });
 
 /* ---------- Wiring ---------- */
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   switch (btn.dataset.action) {
-    case 'acct-open':      openAccountDialog(); break;
+    case 'bug-open':       openBugDialog(); break;
     case 'acct-google':    googleSignIn(); break;
     case 'acct-reset':     resetPassword(); break;
     case 'acct-sync':      syncNow(); break;
@@ -439,7 +533,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && CLOUD.pushTimer && CLOUD.user && !CLOUD.conflict) cloudPush();
 });
 
-// Keep "Synced 3m ago" fresh while the Hero tab is open
-setInterval(() => { if (CLOUD.user && currentView === 'hero') renderAccount(); }, 30000);
+// Keep "Synced 3m ago" fresh while the Settings tab is open
+setInterval(() => { if (CLOUD.user && currentView === 'settings') renderAccount(); }, 30000);
 
 initCloud();

@@ -796,8 +796,9 @@ const GEAR_PACK = [
   { id: 'fairy', slot: 'pet', name: 'Twinkle the Fairy', rarity: 'epic', price: 720, power: 15,
     desc: 'Grants wishes, as long as the wish is "more glitter".',
     svg: `<g class="pulse"><circle cx="0" cy="-26" r="15" fill="#f8bbd0" opacity=".35"/></g>
-          <ellipse cx="-7" cy="-30" rx="8" ry="4" transform="rotate(-30 -7 -30)" fill="#e0f7fa" fill-opacity=".85" stroke="#80deea" stroke-width=".8"/>
-          <ellipse cx="7" cy="-30" rx="8" ry="4" transform="rotate(30 7 -30)" fill="#e0f7fa" fill-opacity=".85" stroke="#80deea" stroke-width=".8"/>
+          <g fill="#e0f7fa" fill-opacity=".85" stroke="#80deea" stroke-width=".8">
+            <ellipse cx="-7" cy="-17" rx="7" ry="3.6" transform="rotate(35 -7 -17)"/><ellipse cx="7" cy="-17" rx="7" ry="3.6" transform="rotate(-35 7 -17)"/>
+          </g>
           <path d="M-3 -19 L3 -19 L6 -10 L-6 -10Z" fill="#ec407a"/>
           <circle cx="0" cy="-23" r="4" fill="#ffe0b2"/><path d="M-4 -24 Q0 -30 4 -24" fill="#ffeb3b"/>
           <path d="M5 -16 L12 -22" stroke="#ffe082" stroke-width="1.2"/>${sparkle(13, -23, 3, '#fff59d', 'pulse')}

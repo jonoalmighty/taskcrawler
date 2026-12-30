@@ -1,0 +1,1048 @@
+{
+ "version": "1.3.0",
+ "build": "b0cd476ebe19ff16",
+ "minNative": 3,
+ "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
+ "files": [
+  {
+   "path": "app.js",
+   "size": 77157,
+   "sha256": "aaef69c3c42ac2e144b554b7bca7d63b1a4950ca01f451a95ef28bf8c59982b8"
+  },
+  {
+   "path": "avatar/README.md",
+   "size": 4771,
+   "sha256": "faef8c00bf588c4f80ba5b9ca1ef6601244861229481c2762fe902a5377938ba"
+  },
+  {
+   "path": "avatar/_reference/abyss_wings.svg",
+   "size": 3738,
+   "sha256": "03bd35f3fe1d1b5cdb2952b998999d3158970d3d0086f142fc830737d813f5bc"
+  },
+  {
+   "path": "avatar/_reference/aegis.svg",
+   "size": 3535,
+   "sha256": "f6392f85af3662ff7d9fcd39aec74c190a6e34051cd6ef995faf42c2b2369280"
+  },
+  {
+   "path": "avatar/_reference/angel_wings.svg",
+   "size": 3562,
+   "sha256": "46c4402dd877c551183d01c37243b83e463e7955ca0118aaa087d0d4fcd8cff3"
+  },
+  {
+   "path": "avatar/_reference/antlers.svg",
+   "size": 3265,
+   "sha256": "7be2ae9b0da90f33b2738eedfb558c11e770c77a1b100d28a4a3caef27e44b27"
+  },
+  {
+   "path": "avatar/_reference/aurora_cape.svg",
+   "size": 3615,
+   "sha256": "05f064165096f448bbaf1707228200de35097eb499bc5984ad531da015a7e302"
+  },
+  {
+   "path": "avatar/_reference/backpack.svg",
+   "size": 3360,
+   "sha256": "ad01677ed2b727a4c607262561dd6e30765e2b2867e949e9cfe1eaa364f55816"
+  },
+  {
+   "path": "avatar/_reference/bandana.svg",
+   "size": 3338,
+   "sha256": "bbefe985a3d7d05844fd5ba6964c5a98d15dd1ee7c27e8510224c4f226ffd1f1"
+  },
+  {
+   "path": "avatar/_reference/baron_mantle.svg",
+   "size": 3428,
+   "sha256": "6b231ba95f4cc972d43a8d6cf1307294aa7c4506e885efd0648fe54c2bd4ca47"
+  },
+  {
+   "path": "avatar/_reference/bat.svg",
+   "size": 3612,
+   "sha256": "803e3cedf7a5c011f3c67467b32dff64655e096f9e5bca4f285a799d611068a6"
+  },
+  {
+   "path": "avatar/_reference/bat_wings.svg",
+   "size": 3490,
+   "sha256": "741e443ab74792641024e3699a5eeaa7d4c5e1488ead7af9a84224857fbe3086"
+  },
+  {
+   "path": "avatar/_reference/bathrobe.svg",
+   "size": 3443,
+   "sha256": "45056992d753fff696cf80c3996f255a6b0c445cd68d57c587abb17e8736b3d4"
+  },
+  {
+   "path": "avatar/_reference/battle_axe.svg",
+   "size": 2002,
+   "sha256": "cf97e105b99607b9933023bcbc271023a5f5b4cc3270f13116ecaa917837366d"
+  },
+  {
+   "path": "avatar/_reference/battle_broom.svg",
+   "size": 3244,
+   "sha256": "d7a28952bc0b488bb0f58e2513a863226c24afd0578742c390e4cc58173e00a2"
+  },
+  {
+   "path": "avatar/_reference/battle_duck.svg",
+   "size": 3446,
+   "sha256": "b4abd6a84ab8eba4c2a579c7b71504dd1b8a92115bcd44bd9c413f312e13c3d1"
+  },
+  {
+   "path": "avatar/_reference/beach_towel.svg",
+   "size": 3337,
+   "sha256": "f56a187e843fe59f8ac0563f8a399805925963d762feca7a79f18075917747cf"
+  },
+  {
+   "path": "avatar/_reference/beanie.svg",
+   "size": 3300,
+   "sha256": "b7c0c16bc22c59b2644bf21b6aed2ac399617180af08565e40976d6c39024ee7"
+  },
+  {
+   "path": "avatar/_reference/blue_cape.svg",
+   "size": 3178,
+   "sha256": "9b95056210db1f586680bdb1193cbb2788bb2f2d54bc68f52bdc78bb8dcce68e"
+  },
+  {
+   "path": "avatar/_reference/bone_armor.svg",
+   "size": 3648,
+   "sha256": "229695c8f0aa7ec4b257b091485f0d1057978c1fb4cca895c9ef441a10459c35"
+  },
+  {
+   "path": "avatar/_reference/bonesy.svg",
+   "size": 3523,
+   "sha256": "4c4994ba3a487e27aad9f2e97c394e21010706b17de3eadcd0f4a1b9249fb7de"
+  },
+  {
+   "path": "avatar/_reference/brigandine.svg",
+   "size": 4913,
+   "sha256": "41229a84bfcbb0c15c38834d3c3903705ae6a99350fc0d55bed332c514c14b0c"
+  },
+  {
+   "path": "avatar/_reference/bronze_scale.svg",
+   "size": 3251,
+   "sha256": "26e682df6140c5f4bc992cc51a3e83b5f682f3ec9764c5d27e39e811e19bf808"
+  },
+  {
+   "path": "avatar/_reference/buckler.svg",
+   "size": 3289,
+   "sha256": "a8b590ca63edad322a8409bf2ee22cae8c0c875d97ac68a01d0be8378ac3b895"
+  },
+  {
+   "path": "avatar/_reference/bunny.svg",
+   "size": 3570,
+   "sha256": "e87107c6b75beedc4d7d797690bcd1d737632328b8fc6003738bf0babe399f13"
+  },
+  {
+   "path": "avatar/_reference/burlap_cape.svg",
+   "size": 3145,
+   "sha256": "716c08b6139880e43a4cc4300a4b0855e144dc92aa2578fda0f6902d96c93553"
+  },
+  {
+   "path": "avatar/_reference/butterfly_wings.svg",
+   "size": 3964,
+   "sha256": "2fb5e5b77846f1016d298682eb44ef206341345a93d3a9ea6891817d3e6d92cc"
+  },
+  {
+   "path": "avatar/_reference/cat.svg",
+   "size": 2270,
+   "sha256": "5e27d046462975191cc4cf935191f8b3973b1ce9fcabd6623102d59ad1cfd33f"
+  },
+  {
+   "path": "avatar/_reference/cat_ears.svg",
+   "size": 3119,
+   "sha256": "4680570bf376a1360670a3444317212ef5df26a59c84815d2d727b1e86bf0c0b"
+  },
+  {
+   "path": "avatar/_reference/chainmail.svg",
+   "size": 2067,
+   "sha256": "d3a0014e20521949a249711212e37c4fe94fac6f5eb9fe3bfc7aca0d64b243d5"
+  },
+  {
+   "path": "avatar/_reference/chef_hat.svg",
+   "size": 3188,
+   "sha256": "03150b14b6b6e4be425d29cc4db660c418281d9cb568394dd1732a4ca3dcaf11"
+  },
+  {
+   "path": "avatar/_reference/chicken.svg",
+   "size": 3516,
+   "sha256": "415e1c532c30b3d462d00a59ea4fbad293ec2d688fa961de6f35785889b5ff3c"
+  },
+  {
+   "path": "avatar/_reference/coffee_mug.svg",
+   "size": 3379,
+   "sha256": "5d25df7a4cf90e03a0d453aa45d3c938683b993190dd221c397e6cfc0e5ed1f6"
+  },
+  {
+   "path": "avatar/_reference/crossbow.svg",
+   "size": 3282,
+   "sha256": "5830fe3f60c7152497a5166fbe7079b0b145da021dd92ad8e0d06e0c47de9bd1"
+  },
+  {
+   "path": "avatar/_reference/crown.svg",
+   "size": 2005,
+   "sha256": "0afc536a7756899d840a50036f45319bb8fffbf8f1c3191e02af309a1fd2d45b"
+  },
+  {
+   "path": "avatar/_reference/crystal_ball.svg",
+   "size": 3273,
+   "sha256": "82e60b1acc48c8f297a72a72c2f73069c6f91ebff546f5c6198380623e43ca82"
+  },
+  {
+   "path": "avatar/_reference/crystal_cuirass.svg",
+   "size": 3344,
+   "sha256": "514e6242b3719b1f7e52c6a9091fcd236af27a8091a5351480d54d2cd8ca0768"
+  },
+  {
+   "path": "avatar/_reference/crystal_staff.svg",
+   "size": 3479,
+   "sha256": "4cb9c73fb455288fae5a11c4be2e0acb29be78e981b9907200a409983a77e4b3"
+  },
+  {
+   "path": "avatar/_reference/dragon_scale.svg",
+   "size": 2167,
+   "sha256": "2e5a6fa0714504b6ec153e7718ecd47d4c3f83cf4ee8b337aefefafcd3c2233e"
+  },
+  {
+   "path": "avatar/_reference/dragon_shield.svg",
+   "size": 3292,
+   "sha256": "1a0cb3bb6315e2f92f16bd0eee659dc3f0c70b4ab6ba69f14109b64370a22c10"
+  },
+  {
+   "path": "avatar/_reference/dragon_wings.svg",
+   "size": 3688,
+   "sha256": "9a60419647899f26c0442708cc10b1b952e199c80d4c1f0f29a96156d68f1843"
+  },
+  {
+   "path": "avatar/_reference/fairy.svg",
+   "size": 3812,
+   "sha256": "adc1720a6f972f7508938292b31bef9d7d50635adbce8a7b1a14ee18335297cc"
+  },
+  {
+   "path": "avatar/_reference/fairy_wings.svg",
+   "size": 3648,
+   "sha256": "0385ada4df7414a4854903f5092c2a5ca67b71f5f4064054398f5851b2accfb2"
+  },
+  {
+   "path": "avatar/_reference/feather_cape.svg",
+   "size": 5399,
+   "sha256": "2a23916270b8d7252b30abe7683aa51ef145049f7d06b7d150a48a941229654a"
+  },
+  {
+   "path": "avatar/_reference/flame_crown.svg",
+   "size": 3849,
+   "sha256": "a36726e7df550170794e61888681b422e7b9993d0993b13950a824c926de117a"
+  },
+  {
+   "path": "avatar/_reference/flame_sword.svg",
+   "size": 2250,
+   "sha256": "54be0fad18591b279a251dd9f678e94b51db55762522948d90ad3a7ae727b1d3"
+  },
+  {
+   "path": "avatar/_reference/flanged_mace.svg",
+   "size": 3426,
+   "sha256": "6ecaf14a7d932702a80ba0854dde1634742dca42f32f7fec594e5e826d38527b"
+  },
+  {
+   "path": "avatar/_reference/floaty_eye.svg",
+   "size": 3632,
+   "sha256": "e2eda04858287e0f74defd7f6232fa6c786a97d36fa87edc520e6f1a47e6c172"
+  },
+  {
+   "path": "avatar/_reference/flower_crown.svg",
+   "size": 5414,
+   "sha256": "a0c25e826b82ec653b7292cdb261e4a96810eb6f132fc57baa21878eac0f74a5"
+  },
+  {
+   "path": "avatar/_reference/fox.svg",
+   "size": 3489,
+   "sha256": "f5fe6234d3e8ab8a7b7535741ec0d220281e908a6d2b26fc2d2142122ce1aea0"
+  },
+  {
+   "path": "avatar/_reference/frog_prince.svg",
+   "size": 3502,
+   "sha256": "53588497e3b75e970b5b1687ad381873eecdb4fc27773c7e4c769b0cb4d5c904"
+  },
+  {
+   "path": "avatar/_reference/frost_crown.svg",
+   "size": 3433,
+   "sha256": "e879c4c208b12e88e30b1ab891863070e33058a826afdcc5fcecc4d9e1973c27"
+  },
+  {
+   "path": "avatar/_reference/frost_plate.svg",
+   "size": 3542,
+   "sha256": "f8e2c9c2545fc31efd0a817b2fa36f276ccd71f652d986558c7da2b7b694e03d"
+  },
+  {
+   "path": "avatar/_reference/frost_wand.svg",
+   "size": 3343,
+   "sha256": "cd148387b2d66ca27ca115c256e6c3d57b5eb167a05bec41088770646193036c"
+  },
+  {
+   "path": "avatar/_reference/frost_wings.svg",
+   "size": 3534,
+   "sha256": "45dd3cd8e9d214a82766fecd1d5bd62cc44f6f34402afa3c368bc9bf8ecd69e5"
+  },
+  {
+   "path": "avatar/_reference/frying_pan.svg",
+   "size": 1963,
+   "sha256": "567af5ec76a82b5db2c52217b5dbc626a243a78ae9aaab3c91f1a100850cbf6c"
+  },
+  {
+   "path": "avatar/_reference/ghost.svg",
+   "size": 3357,
+   "sha256": "cd4aeb5a45868c4a30541f18406980f2500ef17dfa158962c99c485194dc2555"
+  },
+  {
+   "path": "avatar/_reference/gilded_plate.svg",
+   "size": 3533,
+   "sha256": "fe6ad3e02b2849a488029b33bb84902e9dfb222639ef386c7fce4c6b6da024ec"
+  },
+  {
+   "path": "avatar/_reference/goblin_jetpack.svg",
+   "size": 3848,
+   "sha256": "ce5225b4185058e8ae591f29eaa23023fff119611410d94ce17d2e164b454a7d"
+  },
+  {
+   "path": "avatar/_reference/gold_laurels.svg",
+   "size": 4455,
+   "sha256": "712dc201a5c96861eef85eba384b8334420dbd0d52db0ca659128f6171e8d15f"
+  },
+  {
+   "path": "avatar/_reference/golem_heart.svg",
+   "size": 3604,
+   "sha256": "f83864e96f4dac578de3d0f92874cb3764ec0e85f26ad935aed3d400946a0df6"
+  },
+  {
+   "path": "avatar/_reference/great_helm.svg",
+   "size": 3603,
+   "sha256": "b4e06b95da35e16f5f2a9b3de6ef5fffeb855cc58353a55b1f6017a4271a00f6"
+  },
+  {
+   "path": "avatar/_reference/greatsword_back.svg",
+   "size": 3207,
+   "sha256": "a7459b3c5fc2033eadceb575e4c5c13f74e0ce27c7997bbe66e21cac4ba032bb"
+  },
+  {
+   "path": "avatar/_reference/grimoire.svg",
+   "size": 3500,
+   "sha256": "9ba8d2946e1d21d67a7377738230d4650cf8f285a94448584a443b5fc8f3f1e3"
+  },
+  {
+   "path": "avatar/_reference/halberd.svg",
+   "size": 3329,
+   "sha256": "b47e73185a27a88a13be8024ecdd5b48742ed64973c4efc34515479e2fe4ca91"
+  },
+  {
+   "path": "avatar/_reference/halo.svg",
+   "size": 3387,
+   "sha256": "1e79abc98a441ca29e65264fd9a5db9da72531fee6f694ac5f60f6d9ff98a924"
+  },
+  {
+   "path": "avatar/_reference/heater_shield.svg",
+   "size": 3158,
+   "sha256": "2dbc14a6753ca7471328efc2bb446578aa64997d6202f0a9501d34742f7a28ba"
+  },
+  {
+   "path": "avatar/_reference/hedgehog.svg",
+   "size": 3247,
+   "sha256": "8421bcbc54b981a22817c656039cf3ce3f729f197a5824c6a3e7e943d20466b5"
+  },
+  {
+   "path": "avatar/_reference/hero.svg",
+   "size": 3778,
+   "sha256": "22ebe798c2dffbe26d92bc7c9239a759a406e4d0fc21864f12891053fd997397"
+  },
+  {
+   "path": "avatar/_reference/holy_hammer.svg",
+   "size": 3348,
+   "sha256": "da653650174faea14e10a807e55260a5a74eaa2aed842cf387f50e9394a1b3b2"
+  },
+  {
+   "path": "avatar/_reference/horned_helm.svg",
+   "size": 2394,
+   "sha256": "6d844c4006ad86e93b73d466df6651992ab08390197abb688b586a1a9156cfc8"
+  },
+  {
+   "path": "avatar/_reference/hydra_shield.svg",
+   "size": 3924,
+   "sha256": "bc3171ef82b5901f5d686fa795e2e1489cf6e538d0b7554f5ae20d9b86013a14"
+  },
+  {
+   "path": "avatar/_reference/ice_shield.svg",
+   "size": 3367,
+   "sha256": "85966353be61d70736530309dd3373ea9c32cdaa86b40fbc9ec075c51415a79d"
+  },
+  {
+   "path": "avatar/_reference/iron_helm.svg",
+   "size": 2192,
+   "sha256": "dc205022f8f36cffd544ed0c36c3c4cbcfed0374a6d78019d68bf6169e0d74df"
+  },
+  {
+   "path": "avatar/_reference/iron_sword.svg",
+   "size": 2114,
+   "sha256": "0ae85fbacb13e12fe2564f68ee03dedd13cb2ac044bcbbea84aeb9375bbaf47e"
+  },
+  {
+   "path": "avatar/_reference/kabuto.svg",
+   "size": 3455,
+   "sha256": "f51998828e553bfbf4edf76aca0778243a6a53d5a34b28ff0f955cd3d34637bb"
+  },
+  {
+   "path": "avatar/_reference/katana.svg",
+   "size": 3230,
+   "sha256": "5aaddb69935b1d21a0c1fcf11780fbdf7e2804ec571fff4d82d82b703df88d67"
+  },
+  {
+   "path": "avatar/_reference/kite_shield.svg",
+   "size": 1998,
+   "sha256": "1b93a28a0bf8a44b2f914b0ee112b12bb2efd9f322b42f69bfcc9c00ec907acc"
+  },
+  {
+   "path": "avatar/_reference/lantern.svg",
+   "size": 3360,
+   "sha256": "913357df851e2dfbafeec5292b8afb63516c28251f4586b78d0a9c50cd647a4e"
+  },
+  {
+   "path": "avatar/_reference/leaf_cloak.svg",
+   "size": 3300,
+   "sha256": "f9823ce8cbeb6cd96b86e8461cd429596bb0ba8b9c2821406d07ce8e0d11ab76"
+  },
+  {
+   "path": "avatar/_reference/leather_armor.svg",
+   "size": 2049,
+   "sha256": "98c2b0f3712bb7d263ae5c8ffe4d825fcae1d16f5ee44e5d8ca69decfdcd3c84"
+  },
+  {
+   "path": "avatar/_reference/leather_cap.svg",
+   "size": 2026,
+   "sha256": "3a7e9e4d0edadbb9d9cb69e593b20bfa0cafc71d6f45e88af0faea00ce45cda8"
+  },
+  {
+   "path": "avatar/_reference/lich_diadem.svg",
+   "size": 3548,
+   "sha256": "cab1ee94dbefba1da35937c2616954bd3e8079445fa61fc9c6d94588469c1d33"
+  },
+  {
+   "path": "avatar/_reference/lil_backlog.svg",
+   "size": 3618,
+   "sha256": "b3fd3f7240b9a2f963a419fc678d7187c3ee922ab524016d7b092d9010e5e26f"
+  },
+  {
+   "path": "avatar/_reference/longbow.svg",
+   "size": 1922,
+   "sha256": "e861cb7acf61e48bcb62d83156674b4284cea67b8524d80e355ce50694a87395"
+  },
+  {
+   "path": "avatar/_reference/lute.svg",
+   "size": 3453,
+   "sha256": "026c3f38d10004a3d8db8d51b8808694c6a0c76f3897460f8914be2b15b5dd37"
+  },
+  {
+   "path": "avatar/_reference/mirror_shield.svg",
+   "size": 3242,
+   "sha256": "cfd3758e05c5f536192391fc9fb8c72828fa72d6f19838b69d82e5eb0c40e2ad"
+  },
+  {
+   "path": "avatar/_reference/monk_wrap.svg",
+   "size": 3227,
+   "sha256": "28f84d6d38d13c427834a131267a7a40fb5d24291b7cb9712560a8c30c35ad14"
+  },
+  {
+   "path": "avatar/_reference/morningstar.svg",
+   "size": 3534,
+   "sha256": "10b722106f6948915afb36d93012688314d1336c8b3009b9e331c00814ca0d67"
+  },
+  {
+   "path": "avatar/_reference/necro_robe.svg",
+   "size": 3560,
+   "sha256": "b20b6a120d160f1a3ee5932d7b87d8b1a061abf30d29dc5e96d7b70b977f998a"
+  },
+  {
+   "path": "avatar/_reference/obsidian_plate.svg",
+   "size": 3471,
+   "sha256": "4413ee2fea6493ccc3393a4c8d499f164a7e204085788d3ca780ae4128ec3ba4"
+  },
+  {
+   "path": "avatar/_reference/owl.svg",
+   "size": 3593,
+   "sha256": "c8e12108ff1cb6cf066fb6f233bf12e25e770a11b7958fa85d6ea15145e7199d"
+  },
+  {
+   "path": "avatar/_reference/padded_vest.svg",
+   "size": 3309,
+   "sha256": "7a3f79ba056a615b346eb0b021d0a30a13f1515e009e8a8d58b98dfa0ad634e8"
+  },
+  {
+   "path": "avatar/_reference/paladin_tabard.svg",
+   "size": 3671,
+   "sha256": "991d9f46ea02f3b294dcb9cb6dcf4bb42751f3bced917c7d9dc6379f032057a9"
+  },
+  {
+   "path": "avatar/_reference/parry_dagger.svg",
+   "size": 3181,
+   "sha256": "b0f863d135d3ddf34dd9c61aac9755dd52719d3e4395a25dab0ae5f4137f3e16"
+  },
+  {
+   "path": "avatar/_reference/party_hat.svg",
+   "size": 1944,
+   "sha256": "05d22b26cede32bd2c882cbbec11311882c4dc261cc7768f30c593f81f4049ce"
+  },
+  {
+   "path": "avatar/_reference/pebble_golem.svg",
+   "size": 3593,
+   "sha256": "e98b5b9cd6c472a8c0cf478e61138759c987c5a4aefec083f635ba61d861388d"
+  },
+  {
+   "path": "avatar/_reference/pet_rock.svg",
+   "size": 3325,
+   "sha256": "4fe7c274af8745c88f10b27adbe39d9751fedefa8302dd48e282004f9a3486f8"
+  },
+  {
+   "path": "avatar/_reference/phoenix_chick.svg",
+   "size": 3590,
+   "sha256": "76280185ae906e462c82dd1c4af5ce8248b2edb46dba00e049cac80593e9aa7e"
+  },
+  {
+   "path": "avatar/_reference/phoenix_mail.svg",
+   "size": 3708,
+   "sha256": "1316820c180f905ce2224cefce3cf55f29680aecb08e88bca7617de7831781a0"
+  },
+  {
+   "path": "avatar/_reference/phoenix_wings.svg",
+   "size": 2108,
+   "sha256": "34b4d2eeb831206306e078734425526eb69822ae332c89ff399f585fe82804b4"
+  },
+  {
+   "path": "avatar/_reference/plate_armor.svg",
+   "size": 2319,
+   "sha256": "7ddcef790204a8b9037eb9e2c2b4eb1e9730a9ffeea01abc0f6c663bc1b77f64"
+  },
+  {
+   "path": "avatar/_reference/plumed_helm.svg",
+   "size": 3475,
+   "sha256": "4500f07251d21f14f621c5b93571a9acd74e0f17eeb5f41177dc2cd763136044"
+  },
+  {
+   "path": "avatar/_reference/pocket_sun.svg",
+   "size": 3748,
+   "sha256": "b75f57dc19242d6321e3761f69de0ec62c7990b3a4131820c15642c0b906c617"
+  },
+  {
+   "path": "avatar/_reference/pot_lid.svg",
+   "size": 3282,
+   "sha256": "3f97fa944f76dfa5a28490365c089319010498fcc0e24a1d18621925b681da99"
+  },
+  {
+   "path": "avatar/_reference/potato_sack.svg",
+   "size": 3301,
+   "sha256": "88a86b16c9072c1387dedc21180477a81018cdb70c05257d3450b1d1227fd360"
+  },
+  {
+   "path": "avatar/_reference/potion.svg",
+   "size": 3397,
+   "sha256": "6fde6622630cd3604d41d94ac0358c2e96c00f3d5d8998be2578dde74b401483"
+  },
+  {
+   "path": "avatar/_reference/puppy.svg",
+   "size": 3502,
+   "sha256": "35ae2e9fa1d44c0ca89b25155ca57450ebe301d5d6d2559d8f17e61e0daec489"
+  },
+  {
+   "path": "avatar/_reference/quiver.svg",
+   "size": 3278,
+   "sha256": "0210f8800c773b0ecc0d509f2296c812f2c7baacb15f67c0e045446d2d8e63ce"
+  },
+  {
+   "path": "avatar/_reference/ranger_coat.svg",
+   "size": 3434,
+   "sha256": "ba4632f3d2386d86ee5d52d6b94450344210b231c444f65dbeaf5c1d2a2cb6c3"
+  },
+  {
+   "path": "avatar/_reference/ranger_hood.svg",
+   "size": 3213,
+   "sha256": "2b1e4a73cd3ada48f098fe8e17ea6a7392602b5dfb92e20fca819dd70d013e09"
+  },
+  {
+   "path": "avatar/_reference/rat.svg",
+   "size": 2179,
+   "sha256": "689595191d57fd1d4a2467147ca3fd2cd94fbe3138df3b23945beba265605bb6"
+  },
+  {
+   "path": "avatar/_reference/red_cape.svg",
+   "size": 1944,
+   "sha256": "fb09c5b02945e741e5ad90edcf75acc5c6aacfd88b3b2b9302d987bb2a508019"
+  },
+  {
+   "path": "avatar/_reference/reliquary.svg",
+   "size": 3626,
+   "sha256": "4bd127a60849836eccf4e5a0978b13c535dbe931a24b6eb9d9a62f6ee542d1db"
+  },
+  {
+   "path": "avatar/_reference/royal_cape.svg",
+   "size": 2111,
+   "sha256": "37f0a5f82b508e3ea17feafa897ac7617da8235595812071fef9da0afbfaddb3"
+  },
+  {
+   "path": "avatar/_reference/rubber_chicken.svg",
+   "size": 3725,
+   "sha256": "05bae015c9c9c7fc024bc26b27651a67ac675170dadb762b8787b52643ffa856"
+  },
+  {
+   "path": "avatar/_reference/rusty_dagger.svg",
+   "size": 2004,
+   "sha256": "35cd9582e4671becae8febe52685aa934ef6656525712bd11a1fe1c646c62530"
+  },
+  {
+   "path": "avatar/_reference/samurai_do.svg",
+   "size": 4215,
+   "sha256": "3ca06d281989b7b49c3bad59e696a273b71bd1520a972a0d327006ff3ae4e593"
+  },
+  {
+   "path": "avatar/_reference/scimitar.svg",
+   "size": 3329,
+   "sha256": "7b8961482b260c60766905af19c3b8c200a37f0a5e1d1f02364914ff80923760"
+  },
+  {
+   "path": "avatar/_reference/scroll.svg",
+   "size": 3379,
+   "sha256": "e3746e30171542559a3f21881d3683346475a1b3e63a19d3b33c6b957ad1491c"
+  },
+  {
+   "path": "avatar/_reference/scythe.svg",
+   "size": 3161,
+   "sha256": "a2aa0c0fb5267beaa8fc5323fd9e2342bf95566169a359d49e8a5097096f1738"
+  },
+  {
+   "path": "avatar/_reference/short_sword.svg",
+   "size": 3192,
+   "sha256": "cb59fd63a9e912cb1611adb261d5781e0859ea9fa02c2c3ccbbf5070535613ce"
+  },
+  {
+   "path": "avatar/_reference/skull_lantern.svg",
+   "size": 3435,
+   "sha256": "0dcac2ffd7b30344d6db53bbe80690afdd68069c533803816de745c76e43cb4c"
+  },
+  {
+   "path": "avatar/_reference/slime.svg",
+   "size": 2090,
+   "sha256": "55cc2b7a798ea2c68f26aa25db2bac3e50625a3d756e3fe55192e31c22d188a9"
+  },
+  {
+   "path": "avatar/_reference/smith_apron.svg",
+   "size": 3270,
+   "sha256": "78fcfc9a1d560e613960fe94765c7126764aa82f66023925a566c5777c6687d8"
+  },
+  {
+   "path": "avatar/_reference/snail.svg",
+   "size": 3415,
+   "sha256": "d1402fda81081cfa9b1c554d434c4ac6f4bc412595ff32afd4329379d05e3940"
+  },
+  {
+   "path": "avatar/_reference/soup_pot.svg",
+   "size": 3385,
+   "sha256": "edb5ec9ab99582f6dc5f69c8d6537673abd67fab4ad7af69a773a9369789c4a5"
+  },
+  {
+   "path": "avatar/_reference/spear.svg",
+   "size": 3149,
+   "sha256": "670a64736c93825fd2c05d1309e73081999241148e4137e97285ec8e75abc4d9"
+  },
+  {
+   "path": "avatar/_reference/spellbook.svg",
+   "size": 2112,
+   "sha256": "263a8e8b5eca214528827477dc6b6ebb32652645ac6c9f5d8f7e3be25449ef4b"
+  },
+  {
+   "path": "avatar/_reference/spiked_shield.svg",
+   "size": 3673,
+   "sha256": "0db97d3766bbcefc117be42837218f5d237f21402081e2a5c637d63605fb603b"
+  },
+  {
+   "path": "avatar/_reference/star_cloak.svg",
+   "size": 3945,
+   "sha256": "8b5c979da0ab07f2cf2ebc861968a1e49d007ea97e182168a0a3da68ad3d0b8f"
+  },
+  {
+   "path": "avatar/_reference/starfall_blade.svg",
+   "size": 3742,
+   "sha256": "e7e0bf3094c011c17fcdc9366ecf7a43fac9842f712cc50a17d10c263d45b847"
+  },
+  {
+   "path": "avatar/_reference/starlight_robe.svg",
+   "size": 4108,
+   "sha256": "6ba02c8ab31e278c1f83382e183da06295a619df3046f077d89db788b1a199ef"
+  },
+  {
+   "path": "avatar/_reference/stick.svg",
+   "size": 3190,
+   "sha256": "1f30b174f422c183bedd45d6d1f05318f095df5ef67a16cd835e76c514540b45"
+  },
+  {
+   "path": "avatar/_reference/storm_spear.svg",
+   "size": 3159,
+   "sha256": "4dacaeedd243ca9dd562cdc4561e0945ac037afb2337a0d1ac8016158b053531"
+  },
+  {
+   "path": "avatar/_reference/straw_hat.svg",
+   "size": 3274,
+   "sha256": "7b3fbaeba972f8ca2f653d54c25c7fe5e056a01b16370fb8a2f505d0f91b6167"
+  },
+  {
+   "path": "avatar/_reference/studded_leather.svg",
+   "size": 3980,
+   "sha256": "f1363a4b41393709e88387fcdadf9b3b44179687353a38e2d2387f2b5a275eb0"
+  },
+  {
+   "path": "avatar/_reference/tattered_cloak.svg",
+   "size": 3323,
+   "sha256": "7016f1107fe969360ec67f204ac486727f1243a9d1c15c8b9c336cc2357ba975"
+  },
+  {
+   "path": "avatar/_reference/tiny_mimic.svg",
+   "size": 3692,
+   "sha256": "6e26d864bfa59c96bef26179f821973c18c4bad32801c129a4b00a8af70b379b"
+  },
+  {
+   "path": "avatar/_reference/top_hat.svg",
+   "size": 3406,
+   "sha256": "a4f01dc084d6b2acf7b1557145801d778b789a82df4185f7970814dd94ddb279"
+  },
+  {
+   "path": "avatar/_reference/torch.svg",
+   "size": 2114,
+   "sha256": "8552a043a093a11a4e11ddcd4d2d105ac984862de5c64e7bf0d4a9ae53a9da70"
+  },
+  {
+   "path": "avatar/_reference/tower_shield.svg",
+   "size": 3403,
+   "sha256": "0c7a1b6bf7ef989000843bc31acb4de2524d33b4127ad167c96584afe251750c"
+  },
+  {
+   "path": "avatar/_reference/traffic_cone.svg",
+   "size": 3158,
+   "sha256": "11f0296c8f8450b2eb184b1efb017283718937bae1648cd5ccd63717792613e2"
+  },
+  {
+   "path": "avatar/_reference/tricorn.svg",
+   "size": 3392,
+   "sha256": "c61cd86a86e14be1a5b789f4977a40860431317339158314093298cf695a51fa"
+  },
+  {
+   "path": "avatar/_reference/trident.svg",
+   "size": 3239,
+   "sha256": "1f8ae8e17a4f2104260679c30aef5fb388b2e585707b6a2b38f76ee245a9b9d5"
+  },
+  {
+   "path": "avatar/_reference/unicorn.svg",
+   "size": 3827,
+   "sha256": "23f5c78ecbf65449756258fcc6bf0c60b1ae2657195e7b5a94aa5815ff2b6e13"
+  },
+  {
+   "path": "avatar/_reference/void_helm.svg",
+   "size": 3541,
+   "sha256": "3869f1f88c81facf82d1a172230a843d132be3a05c54bdcbdfdb6af326ac3467"
+  },
+  {
+   "path": "avatar/_reference/void_kitten.svg",
+   "size": 3948,
+   "sha256": "237ee0abc62c09cbe85acc209cc84403248b9d5aaa1e7e0e9fa208d4670fbf9b"
+  },
+  {
+   "path": "avatar/_reference/void_robe.svg",
+   "size": 3660,
+   "sha256": "11adb43ba6b6429b84dd5c0421f4cbec67a04f376acc36a12df7e53635000331"
+  },
+  {
+   "path": "avatar/_reference/war_banner.svg",
+   "size": 3241,
+   "sha256": "4a2978d48ca05ed7f04d0764345ec50d2b7d8c7b54681bbeccbe02530b68b4b9"
+  },
+  {
+   "path": "avatar/_reference/warhammer.svg",
+   "size": 3224,
+   "sha256": "8dbbfacbd21b97598bd86124b210bb7c4d939c22c375874e5cbde67800519b46"
+  },
+  {
+   "path": "avatar/_reference/whelp.svg",
+   "size": 2341,
+   "sha256": "c59bba282b02ccf52d57c6f957667ca541749791c4740fb89e20f194b6cf5e04"
+  },
+  {
+   "path": "avatar/_reference/wizard_hat.svg",
+   "size": 2080,
+   "sha256": "377fbfc9c5a36a978d2ef7de799e04e108d12e8c6bda7f93514d908d49a6b0ba"
+  },
+  {
+   "path": "avatar/_reference/wizard_robe.svg",
+   "size": 2187,
+   "sha256": "e0416f72fcf2eb706efb5fa2fc74b779306832284c73c3306000f0420c8696d5"
+  },
+  {
+   "path": "avatar/_reference/wizard_staff.svg",
+   "size": 2020,
+   "sha256": "586550f1d32412931272213db94e8f6174f1165ad55a99aa9fd84f48aa627475"
+  },
+  {
+   "path": "avatar/_reference/wooden_club.svg",
+   "size": 3199,
+   "sha256": "013313041722a1b94f517afaffefede68ec2cbb8a2f21295e2d74e0bc649c265"
+  },
+  {
+   "path": "avatar/_reference/wooden_shield.svg",
+   "size": 2015,
+   "sha256": "ae64c440819ff80f9b0a330d343f613f594536729a0a48451dd18eb0ec73194c"
+  },
+  {
+   "path": "avatar/_reference/wyrmfang.svg",
+   "size": 3542,
+   "sha256": "7db66ab9d281a1d84c7715826594faad6efbf5cee0c8177313e7e14424fcc21b"
+  },
+  {
+   "path": "avatar/_template.png",
+   "size": 29907,
+   "sha256": "3741759131b718dc01f1f56dd09597567448c79ffdd29a39f75fea4d5ecdb514"
+  },
+  {
+   "path": "avatar/_template.svg",
+   "size": 1961,
+   "sha256": "bf1cafeefcbbb2bb262daaca683255e8e9695e6fe77134c1330009b878ecff78"
+  },
+  {
+   "path": "avatar.js",
+   "size": 38103,
+   "sha256": "649e8045c4c07686c0fe0fdd0b6475f3cf8887bab2bc9596b900fb3fd44442e9"
+  },
+  {
+   "path": "boss-art.js",
+   "size": 31642,
+   "sha256": "420ca7272c0a096a58894f36b8367c5ad44e1381f2821a5773d56ba41c1efd06"
+  },
+  {
+   "path": "bosses/README.md",
+   "size": 2428,
+   "sha256": "7c3957920a1402ad53099516c78a827a53e10acb682bc16cf457efc44555e97c"
+  },
+  {
+   "path": "bosses/_template.png",
+   "size": 19385,
+   "sha256": "5bc37e6048199c14ea536eb75b3533245383d0e1e4698b3e7790a5cd2d672d9f"
+  },
+  {
+   "path": "bosses/baron-0.png",
+   "size": 13231,
+   "sha256": "845bfc32a324676f72c9d90db698bd18f83f5f82cad05f1532eea11302badc59"
+  },
+  {
+   "path": "bosses/baron-1.png",
+   "size": 14282,
+   "sha256": "0d56033d9014d649ac36ea6ad670ff2226ec9830fb3ae4e4559a641d5d84d878"
+  },
+  {
+   "path": "bosses/baron-2.png",
+   "size": 15707,
+   "sha256": "3c464f64b7b1a629bf86760f81c839e1bd45577be1fb7b6afa6711ca5f06225b"
+  },
+  {
+   "path": "bosses/blob-0.png",
+   "size": 11254,
+   "sha256": "6c948e7bed6c24bd48f15129e2d686bd24f2effaf9ba908f5fec09d84457c1cb"
+  },
+  {
+   "path": "bosses/blob-1.png",
+   "size": 11885,
+   "sha256": "fbbef7792fedae42b28549f2cd6a188d86ea687b8adc71195e75ce6985d9a587"
+  },
+  {
+   "path": "bosses/blob-2.png",
+   "size": 12218,
+   "sha256": "dbb99adaca732d41223e26784fb60ae7ebba91d6132bf10864b16879cfe835cd"
+  },
+  {
+   "path": "bosses/clutter-0.png",
+   "size": 14599,
+   "sha256": "a7b7680f7a2c361e5750d8d1222b04c2d8e05cc9deb6eb6d0c5dc1f88057bf0f"
+  },
+  {
+   "path": "bosses/clutter-1.png",
+   "size": 15227,
+   "sha256": "8af05f820e212c35b784446974306a650b3ed8809abe037a32cc84e6c0220379"
+  },
+  {
+   "path": "bosses/clutter-2.png",
+   "size": 15751,
+   "sha256": "3a67b4bbc42439aef100e560a64f43fe8532e02d14043e9a8c6b02a14f12a913"
+  },
+  {
+   "path": "bosses/eye-0.png",
+   "size": 11493,
+   "sha256": "7880c705978c92a6c571c5236f40c271a567e7beff193670b05d4a4f5d9d8a2a"
+  },
+  {
+   "path": "bosses/eye-1.png",
+   "size": 14326,
+   "sha256": "19cc3b8a5c709a8816fd4868a84df2fabaf28b3c9bacbe85017a5ee037029ac9"
+  },
+  {
+   "path": "bosses/eye-2.png",
+   "size": 12519,
+   "sha256": "4d5db8cb7ba65d256e151638f6c3c50e611b48431b381ae65e469cecf590d9a3"
+  },
+  {
+   "path": "bosses/golem-0.png",
+   "size": 11658,
+   "sha256": "f2c51c3d266cabc84c923919e15692e1b4aac2a667ddfeb5d9d5e24d7b442989"
+  },
+  {
+   "path": "bosses/golem-1.png",
+   "size": 12643,
+   "sha256": "5b70f975c0f1c804e64d8b83e844a0d9ba385227cb90b6d96ab285a2ec934e33"
+  },
+  {
+   "path": "bosses/golem-2.png",
+   "size": 15295,
+   "sha256": "ebc2306581fcf20a5a8d31a1cdd52c000ad11fd9a30a43d7e34d3cdea5d70423"
+  },
+  {
+   "path": "bosses/hydra-0.png",
+   "size": 17864,
+   "sha256": "123333f56e5bda230e53a12024efb221a8638ddfe2fa97da142e5dbaeb35fcad"
+  },
+  {
+   "path": "bosses/hydra-1.png",
+   "size": 18672,
+   "sha256": "2c204e3e18a682e4f48077913b85a5f2e6b9ca5d80441aef5ad3393eaabfb3e2"
+  },
+  {
+   "path": "bosses/hydra-2.png",
+   "size": 18724,
+   "sha256": "c563f7cd80909de9e22fde69fa1d02ebbee5932877c68208f1eac7d992042024"
+  },
+  {
+   "path": "bosses/lich-0.png",
+   "size": 12979,
+   "sha256": "657659ae4e98946218627a28cc161b0b232736746cec8a67c274c6394b061265"
+  },
+  {
+   "path": "bosses/lich-1.png",
+   "size": 13403,
+   "sha256": "0dd2e385ab9dfca98e2525d4babd726fbdb98252949d5ae4a08bfd864fa5edef"
+  },
+  {
+   "path": "bosses/lich-2.png",
+   "size": 14150,
+   "sha256": "34c8cb43d930068cb6ec4af81f08a5bd6e227f03f4478d2049848865b58d7f74"
+  },
+  {
+   "path": "bosses/wyrm-0.png",
+   "size": 12573,
+   "sha256": "3f19143a0098e3e7c979b72163406717b79c1f7aa4d1af257be1d2427468ff94"
+  },
+  {
+   "path": "bosses/wyrm-1.png",
+   "size": 12975,
+   "sha256": "1b5b3bcd54910c19aa2cc9689aab779f232f1d37258e9aa8919beecf740d413e"
+  },
+  {
+   "path": "bosses/wyrm-2.png",
+   "size": 13759,
+   "sha256": "38ad5ca7d11a427e4ce67ae5828101e4a4bfbf73d764d704df9c6eeb99261636"
+  },
+  {
+   "path": "bosses.js",
+   "size": 18864,
+   "sha256": "9aa24dadaf8122b6b63d469801ef912ff8a465e6e73cee3ebe9e5eefe718a2c0"
+  },
+  {
+   "path": "cloud.js",
+   "size": 23118,
+   "sha256": "2286d8eefa54f2a239b5580256abfe45c2638728fdab0a9990fc87162220e556"
+  },
+  {
+   "path": "firebase-config.js",
+   "size": 1105,
+   "sha256": "8d305eb3db9d9d9211f6fbe68507a37eaf935ff7aee29ae4584bed292043241e"
+  },
+  {
+   "path": "gate.js",
+   "size": 8016,
+   "sha256": "8bc27e69299e96382befd6b780e590240d7e5fdfeb0a8307c69d8cc887363d98"
+  },
+  {
+   "path": "gear-pack.js",
+   "size": 87991,
+   "sha256": "1075c34022814ccf9ef35a8eb87e938f51bd62f21c3f4da932aff5d790947a7f"
+  },
+  {
+   "path": "icon-192.png",
+   "size": 8632,
+   "sha256": "57b1b220eca6ae4d2fcbd788d53f702fa42f81b92e2c9c0d2b65cf05b6cd4ed1"
+  },
+  {
+   "path": "icon-512.png",
+   "size": 10629,
+   "sha256": "1e6d128be9d74343856bd4686f3469b2a273ae99128b8e877c6e5c1e7110aa99"
+  },
+  {
+   "path": "icon.svg",
+   "size": 17432,
+   "sha256": "e7ab9c4b902ad554039110359b33560652da140fd3283acb1354f21d87d215ab"
+  },
+  {
+   "path": "index.html",
+   "size": 26931,
+   "sha256": "f0a321308982c62ff15c5dff1c514208dc41944f1e5f8f35b15c70beba95e6a4"
+  },
+  {
+   "path": "leaderboard.js",
+   "size": 7895,
+   "sha256": "a7476a55a3b51cee3287f9cfc8012ef0b3a9d4e228681bef5f8e699e01bf912f"
+  },
+  {
+   "path": "manifest.json",
+   "size": 653,
+   "sha256": "2add56792512064e1957de629071d1ab8d7dca98e2e700709cd277e9469ee48c"
+  },
+  {
+   "path": "reminders.js",
+   "size": 17548,
+   "sha256": "e00cbc2568bcf72cf9688eddfc842f95d5ebfea758249592dfe86b91ac848856"
+  },
+  {
+   "path": "style.css",
+   "size": 55755,
+   "sha256": "824dff7ebc4d09f465b0440b60d52d6ba018c8e5f082b75a1d5225674943e445"
+  },
+  {
+   "path": "sw.js",
+   "size": 2041,
+   "sha256": "eb941034f1a4cd1b2592891ee0fc1d2ffa717741d3fe213110fc03a0a7e5ff7a"
+  },
+  {
+   "path": "updater.js",
+   "size": 3802,
+   "sha256": "2e9c38af4f98e834c9a7aa958ff2d49f50a02cc75ed8c805fc9ba643ddbd8a83"
+  },
+  {
+   "path": "vendor/firebase/README.md",
+   "size": 253,
+   "sha256": "f08fbcef509270b5da59ff49ff790974e4f1de25f05e286525a547b4b5f0b6df"
+  },
+  {
+   "path": "vendor/firebase/firebase-app-compat.js",
+   "size": 35775,
+   "sha256": "d14f9cccae5025f26bb97c6a91fd3d5b2f9b40d44b2836a88bd0969c4448ff0e"
+  },
+  {
+   "path": "vendor/firebase/firebase-auth-compat.js",
+   "size": 155687,
+   "sha256": "d3c9de3a45b9d4e094031dc13a710d42ad1a0f58b1b3cbed93b0b28ff0f9f930"
+  },
+  {
+   "path": "vendor/firebase/firebase-firestore-compat.js",
+   "size": 592405,
+   "sha256": "a8523d92bf3aa22af5f8abc4e1de34bf114c92ecd2136e4e6c53e0964c8c0565"
+  },
+  {
+   "path": "wordfilter.js",
+   "size": 3429,
+   "sha256": "fbf8e55c3cdd509cd1383d71c563437d75286a77b7661a697e6122136d79b7ac"
+  }
+ ]
+}

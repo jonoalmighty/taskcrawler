@@ -36,6 +36,60 @@ service cloud.firestore {
         && request.resource.data.save.size() < 500000
         && request.resource.data.updatedAt is number;
     }
+
+    // Settings → Report a Bug. Anyone may ADD a report (no account needed),
+    // nobody can read, change or delete them from the app. Read them in the
+    // Firebase console: Firestore Database → Data → bugReports.
+    match /bugReports/{id} {
+      allow create: if request.resource.data.keys().hasOnly(
+            ['type', 'message', 'contact', 'version', 'platform', 'device', 'hero', 'errors', 'uid', 'createdAt'])
+        && request.resource.data.type in ['bug', 'idea', 'other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000
+        && request.resource.data.contact is string && request.resource.data.contact.size() <= 200
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.platform is string && request.resource.data.platform.size() <= 40
+        && request.resource.data.device is string && request.resource.data.device.size() <= 500
+        && request.resource.data.hero is string && request.resource.data.hero.size() <= 200
+        && request.resource.data.errors is string && request.resource.data.errors.size() <= 4000
+        && (request.resource.data.uid == ''
+            || (request.auth != null && request.resource.data.uid == request.auth.uid))
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Trophies → Leaderboard. Any signed-in player can READ the rankings.
+    // Each player can only write their OWN public card, and only with
+    // sensible values (no level 9999, no updates more than every 10 s).
+    match /leaderboard/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+            ['name', 'race', 'cls', 'level', 'xp', 'lvlScore', 'trophies', 'bosses', 'look', 'gear', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 20
+        && !request.resource.data.name.matches('.*[<>].*')
+        && !request.resource.data.name.lower().matches('.*(fuck|shit|cunt|bitch|whore|slut|nigg|fagg|retard|porn|penis|vagina|dildo|hitler|nazi).*')
+        && request.resource.data.race in ['human', 'elf', 'dwarf', 'halfling', 'gnome', 'orc', 'goblin', 'demonkin', 'dragonkin', 'catfolk']
+        && request.resource.data.cls in ['Fighter', 'Wizard', 'Rogue', 'Cleric', 'Ranger', 'Paladin',
+                                         'Bard', 'Barbarian', 'Druid', 'Monk', 'Sorcerer', 'Warlock']
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1 && request.resource.data.level <= 500
+        && request.resource.data.xp is int
+        && request.resource.data.xp >= 0 && request.resource.data.xp < 1000000
+        && request.resource.data.lvlScore == request.resource.data.level * 1000000 + request.resource.data.xp
+        && request.resource.data.trophies is int
+        && request.resource.data.trophies >= 0 && request.resource.data.trophies <= 100
+        && request.resource.data.bosses is int
+        && request.resource.data.bosses >= 0 && request.resource.data.bosses <= 500
+        && request.resource.data.look is string && request.resource.data.look.size() <= 600
+        && request.resource.data.gear is string && request.resource.data.gear.size() <= 600
+        && request.resource.data.updatedAt == request.time
+        && (resource == null
+            || (request.time > resource.data.updatedAt + duration.value(10, 's')
+                && request.resource.data.level <= resource.data.level + 5));
+    }
   }
 }
 ```

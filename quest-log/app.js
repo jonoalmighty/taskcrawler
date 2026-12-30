@@ -18,6 +18,16 @@
    Core pattern: change `state` → save() → render().
    ========================================================== */
 
+// The version shown at the bottom of Settings (and sent with bug reports).
+// Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
+const APP_VERSION = '1.3.0';
+
+// Remember the last few errors so a bug report can include them
+window.RECENT_ERRORS = [];
+const rememberError = (text) => { RECENT_ERRORS.push(`${new Date().toISOString()} ${text}`.slice(0, 400)); if (RECENT_ERRORS.length > 20) RECENT_ERRORS.shift(); };
+window.addEventListener('error', (e) => rememberError(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => rememberError(`Promise: ${e.reason && (e.reason.message || e.reason)}`));
+
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -70,12 +80,12 @@ const ACHIEVEMENTS = [
     desc: 'Complete 100 quests.',
     quip: 'One hundred. The System has run out of sarcasm and is now just quietly proud. Do not tell anyone.',
     test: (s) => s.counters.questsDone >= 100 },
-  { id: 'nat_20', icon: '🎯', tier: 'silver', name: 'Natural 20!',
-    desc: 'Roll a natural 20 when completing a quest.',
+  { id: 'nat_20', icon: '🎯', tier: 'silver', name: 'Nat 20!',
+    desc: 'Roll a Nat 20 when completing a quest.',
     quip: 'The dice gods smiled upon you. Do not get used to it.',
     test: (s) => s.counters.crits >= 1 },
   { id: 'nat_1', icon: '💀', tier: 'bronze', name: 'Critical Fumble',
-    desc: 'Roll a natural 1 when completing a quest.',
+    desc: 'Roll a Nat 1 when completing a quest.',
     quip: 'You finished the task and STILL failed the roll. Genuinely impressive. Here is a consolation prize.',
     test: (s) => s.counters.fumbles >= 1 },
   { id: 'dragonslayer', icon: '🐉', tier: 'gold', name: 'Dragonslayer',
@@ -205,7 +215,7 @@ const EMPTY_EQUIP = { head: null, body: null, weapon: null, offhand: null, back:
 
 function freshState() {
   return {
-    hero: { name: 'Crawler', cls: 'Fighter', level: 1, xp: 0, gold: 0 },
+    hero: { name: 'Crawler', cls: 'Fighter', level: 1, xp: 0, gold: 0, locked: false }, // locked = name & class chosen for good
     stats: { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 },
     quests: [],
     goals: [],
@@ -221,7 +231,7 @@ function freshState() {
       totalXp: 0, streak: 0, bestStreak: 0, lastActiveDay: null, nightOwl: false,
       onTime: 0, late: 0, clutch: 0, purchases: 0, bossesDefeated: 0,
     },
-    settings: { sound: true, useCustomBody: true, remind: '60' },
+    settings: { sound: true, useCustomBody: true, remind: '60', nudges: true, leaderboard: true },
     welcomed: false,
     updatedAt: 0, // when this save last changed (used by account sync in cloud.js)
   };
@@ -277,7 +287,7 @@ function widgetData() {
   }
   return {
     hero: state.hero.name, level: state.hero.level, gold: state.hero.gold, active: active.length,
-    quests: active.slice(0, 3).map((q) => ({ title: q.title, due: q.due && !q.daily ? q.due : 0, daily: !!q.daily })),
+    quests: active.slice(0, 3).map((q) => ({ title: q.title, due: q.due && !q.daily ? q.due : 0, daily: !!q.daily, repeat: repeatOf(q) || '' })),
     boss, at: Date.now(),
   };
 }
@@ -323,6 +333,24 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const dayKey = (date = new Date()) => date.toLocaleDateString('en-CA'); // "2026-12-28"
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
 
+/* Repeating quests. A quest with daily: true repeats; `repeat` says how often.
+   (Old saves only have daily: true, so a missing `repeat` means daily.)
+   A finished repeating quest comes back once a new period starts:
+   daily = next day, weekly = next Monday, monthly = the 1st. */
+const REPEATS = {
+  daily:   { label: 'Daily',   icon: '↻',  back: 'tomorrow' },
+  weekly:  { label: 'Weekly',  icon: '📅', back: 'on Monday' },
+  monthly: { label: 'Monthly', icon: '🗓️', back: 'on the 1st' },
+};
+const repeatOf = (q) => (q.daily ? (REPEATS[q.repeat] ? q.repeat : 'daily') : null);
+const parseDay = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
+// Which period a date falls in: "2026-12-30" (day), Monday's date (week) or "2026-12" (month)
+function periodKey(repeat, date = new Date()) {
+  if (repeat === 'weekly') return weekKey(date);
+  if (repeat === 'monthly') return dayKey(date).slice(0, 7);
+  return dayKey(date);
+}
+
 const rollDie = (sides) => 1 + Math.floor(Math.random() * sides);
 const xpToNext = (level) => 100 + (level - 1) * 50;
 const statScore = (points) => Math.min(30, 10 + Math.floor(points / 3));
@@ -350,7 +378,8 @@ function bumpStreak() {
 function resetDailies() {
   let changed = false;
   for (const q of state.quests) {
-    if (q.daily && q.done && q.doneDay !== dayKey()) {
+    const r = repeatOf(q);
+    if (r && q.done && (!q.doneDay || periodKey(r, parseDay(q.doneDay)) !== periodKey(r))) {
       q.done = false;
       delete q.cleared;
       changed = true;
@@ -488,9 +517,10 @@ function updateThreats() {
 /* ==========================================================
    5. ACTIONS
    ========================================================== */
-function addQuest({ title, stat, difficulty, daily, due }) {
-  state.quests.unshift({ id: uid(), title, stat, difficulty, daily, due: daily ? null : due,
-                         done: false, createdAt: Date.now() });
+function addQuest({ title, stat, difficulty, repeat, due }) {
+  const daily = !!REPEATS[repeat]; // daily: true = it repeats (any schedule)
+  state.quests.unshift({ id: uid(), title, stat, difficulty, daily, repeat: daily ? repeat : undefined,
+                         due: daily ? null : due, done: false, createdAt: Date.now() });
   save(); render();
   toast(pick(due && !daily ? QUIPS.deadlineAdded : QUIPS.questAdded));
 }
@@ -538,6 +568,7 @@ async function completeQuest(id, cardEl, checkEl) {
 
   q.done = true;
   q.doneDay = dayKey();
+  q.earned = { xp, gold, roll }; // kept so an accidental check can be undone
   c.questsDone += 1;
   if (q.difficulty === 'deadly') c.deadlyDone += 1;
   if (roll === 20) c.crits += 1;
@@ -554,6 +585,69 @@ async function completeQuest(id, cardEl, checkEl) {
   bumpChip('#hud-gold');
 }
 
+// Un-check a quest that was ticked by mistake: the XP and gold it paid are taken back
+function uncompleteQuest(id) {
+  const q = state.quests.find((x) => x.id === id);
+  if (!q || !q.done) return;
+  const e = q.earned || { xp: 0, gold: 0, roll: 0 };
+  const cost = e.xp || e.gold ? ` The ${e.xp} XP and ${e.gold} gold it paid will be taken back.` : '';
+  if (!confirm(`Mark "${q.title}" as not done?${cost}`)) return;
+  takeBackRewards(e.xp || 0, e.gold || 0, q.stat);
+  const c = state.counters;
+  c.questsDone = Math.max(0, c.questsDone - 1);
+  if (q.difficulty === 'deadly') c.deadlyDone = Math.max(0, c.deadlyDone - 1);
+  if (e.roll === 20) c.crits = Math.max(0, c.crits - 1);
+  if (e.roll === 1) c.fumbles = Math.max(0, c.fumbles - 1);
+  if (q.due && !q.daily) {
+    if (q.onTime) c.onTime = Math.max(0, c.onTime - 1); else c.late = Math.max(0, c.late - 1);
+  }
+  q.done = false;
+  q.onTime = false;
+  delete q.doneDay; delete q.earned; delete q.cleared;
+  save(); render();
+  toast('↩️ Quest reopened. The System pretends it saw nothing.');
+}
+
+// Reverse of grantRewards: can drop you back a level if needed
+function takeBackRewards(xp, gold, stat) {
+  const h = state.hero;
+  h.gold = Math.max(0, h.gold - gold);
+  state.counters.totalXp = Math.max(0, state.counters.totalXp - xp);
+  if (stat && state.stats[stat] > 0) state.stats[stat] -= 1;
+  h.xp -= xp;
+  while (h.xp < 0 && h.level > 1) {
+    h.level -= 1;
+    h.xp += xpToNext(h.level);
+  }
+  h.xp = Math.max(0, h.xp);
+}
+
+/* Editing: long-press a quest card to change it */
+let editingQuestId = null;
+function openQuestDialog(q = null) {
+  editingQuestId = q ? q.id : null;
+  const form = $('#quest-form');
+  form.reset();
+  $('#quest-dialog-title').textContent = q ? 'Edit Quest' : 'New Quest';
+  $('#quest-submit').textContent = q ? 'Save Changes' : 'Accept Quest';
+  form.elements.title.value = q ? q.title : '';
+  form.elements.stat.value = q ? q.stat : form.elements.stat.options[0].value;
+  $('#diff-select').value = q ? q.difficulty : 'easy';
+  $('#repeat-select').value = q ? repeatOf(q) || 'none' : 'none';
+  $('#due-wrap').hidden = $('#repeat-select').value !== 'none';
+  $('#due-input').value = q && q.due && !q.daily ? toLocalInput(new Date(q.due)) : '';
+  $('#quest-dialog').showModal();
+}
+
+function editQuest(id, { title, stat, difficulty, repeat, due }) {
+  const q = state.quests.find((x) => x.id === id);
+  if (!q) return;
+  const daily = !!REPEATS[repeat];
+  Object.assign(q, { title, stat, difficulty, daily, repeat: daily ? repeat : undefined, due: daily ? null : due });
+  save(); render();
+  toast('✏️ Quest updated.');
+}
+
 function deleteQuest(id) {
   if (!confirm('Abandon this quest?')) return;
   state.quests = state.quests.filter((q) => q.id !== id);
@@ -562,7 +656,7 @@ function deleteQuest(id) {
 }
 
 // Clears the Completed list: one-time quests are deleted for good,
-// daily quests just hide until they come back tomorrow.
+// repeating quests just hide until their next day/week/month starts.
 function clearDone() {
   const oneTime = state.quests.filter((q) => q.done && !q.daily).length;
   const dailies = state.quests.filter((q) => q.done && q.daily && !q.cleared);
@@ -571,7 +665,7 @@ function clearDone() {
   dailies.forEach((q) => { q.cleared = true; });
   save(); render();
   toast(`🧹 Cleared ${oneTime + dailies.length} quest${oneTime + dailies.length === 1 ? '' : 's'}.` +
-    (dailies.length ? ' Daily quests respawn tomorrow.' : ''));
+    (dailies.length ? ' Repeating quests respawn when their next day, week or month begins.' : ''));
 }
 
 function stepGoal(id, delta, btn) {
@@ -639,7 +733,7 @@ function replayTrophy(id) {
 function resetAll() {
   const synced = typeof cloudSignedIn === 'function' && cloudSignedIn();
   if (!confirm('Reset ALL progress? Your hero will be lost to the dungeon forever.' +
-    (synced ? '\n\nYou are signed in, so this also resets the hero saved in your account.' : ''))) return;
+    (synced ? '\n\nYou are signed in, so this also resets the hero saved in your account, and you will create a new hero.' : ''))) return;
   localStorage.removeItem(SAVE_KEY);
   state = freshState();
   state.welcomed = true;
@@ -688,13 +782,15 @@ function sanitizeSave(raw) {
     level: Math.max(1, Math.floor(num(s.hero.level, 1))),
     xp: Math.max(0, Math.floor(num(s.hero.xp))),
     gold: Math.max(0, Math.floor(num(s.hero.gold))),
+    locked: s.hero.locked === true,
   };
   s.stats = Object.fromEntries(Object.keys(STATS).map((k) => [k, Math.max(0, num(s.stats[k]))]));
 
   s.quests = list(s.quests).filter((q) => q && STATS[q.stat] && DIFFICULTIES[q.difficulty]).map((q) => ({
     id: fixId(q.id), title: str(q.title, 80), stat: q.stat, difficulty: q.difficulty,
-    daily: !!q.daily, done: !!q.done, doneDay: q.doneDay ? str(q.doneDay, 10) : undefined, cleared: q.cleared ? true : undefined,
+    daily: !!q.daily, repeat: q.daily && REPEATS[q.repeat] ? q.repeat : undefined, done: !!q.done, doneDay: q.doneDay ? str(q.doneDay, 10) : undefined, cleared: q.cleared ? true : undefined,
     due: q.due ? num(q.due, null) : null, onTime: q.onTime === true, createdAt: num(q.createdAt, Date.now()),
+    earned: q.done && q.earned ? { xp: Math.max(0, num(q.earned.xp)), gold: Math.max(0, num(q.earned.gold)), roll: num(q.earned.roll) } : undefined,
   }));
   s.goals = list(s.goals).filter((g) => g && STATS[g.stat]).map((g) => {
     const target = Math.max(1, Math.floor(num(g.target, 1)));
@@ -736,7 +832,8 @@ function sanitizeSave(raw) {
   s.counters.nightOwl = c.nightOwl === true;
   s.counters.lastActiveDay = typeof c.lastActiveDay === 'string' ? str(c.lastActiveDay, 10) : null;
   s.settings = { sound: s.settings.sound !== false, useCustomBody: s.settings.useCustomBody !== false,
-    remind: ['off', '15', '60', '180', '1440'].includes(s.settings.remind) ? s.settings.remind : '60' };
+    remind: ['off', '15', '60', '180', '1440'].includes(s.settings.remind) ? s.settings.remind : '60',
+    nudges: s.settings.nudges !== false, leaderboard: s.settings.leaderboard !== false };
   s.welcomed = true;
   s.updatedAt = Math.max(0, num(s.updatedAt));
   return s;
@@ -865,13 +962,28 @@ function openCustomize() {
   $('#avatar-dialog').showModal();
 }
 
+// Race is chosen on the create-hero screen when accounts are on (and locked with name & class)
+const raceEditable = () => !ACCOUNTS_ON && !state.hero.locked;
+
 function setLook(key, value) {
   lookDraft[key] = value;
+  if (key === 'race') applyRaceDefaults(lookDraft, value);
   renderLookOptions();
 }
 
+// Picking a race suggests its usual look (orcs are green, dwarves are bearded...)
+function applyRaceDefaults(look, race) {
+  const r = RACES[race];
+  if (!r) return;
+  if (r.skin) look.skin = r.skin;
+  if (r.facial && look.facial === 'none') look.facial = r.facial;
+}
+
 function randomizeLook() {
-  for (const [key, opts] of Object.entries(LOOK_OPTIONS)) lookDraft[key] = pick(opts);
+  for (const [key, opts] of Object.entries(LOOK_OPTIONS)) {
+    if (key === 'race' && !raceEditable()) continue;
+    lookDraft[key] = pick(opts);
+  }
   renderLookOptions();
 }
 
@@ -899,6 +1011,7 @@ function render() {
   renderHero();
   renderShop();
   renderTrophies();
+  renderSettings();
 }
 
 function renderHUD() {
@@ -907,7 +1020,8 @@ function renderHUD() {
   $('#hud-avatar').innerHTML = avatarSVG(state.avatar, { ...state.equip, pet: null, weapon: null, offhand: null },
                                          { view: '34 -6 132 132' });
   $('#hud-name').textContent = h.name;
-  $('#hud-class').textContent = `Level ${h.level} ${h.cls}`;
+  const race = RACES[state.avatar.race];
+  $('#hud-class').textContent = `${race && state.avatar.race !== 'human' ? race.label + ' ' : ''}${h.cls}`;
   $('#hud-level').textContent = h.level;
   $('#hud-gold').textContent = h.gold;
   $('#xp-fill').style.width = `${(h.xp / need) * 100}%`;
@@ -921,14 +1035,14 @@ function questCard(q) {
   return `
     <li class="card quest ${q.done ? 'done' : ''}" data-id="${q.id}" ${t ? `data-threat="${t.tier}"` : ''}
       style="--stat-color:${s.color}">
-      <button class="check" data-action="complete-quest" data-id="${q.id}"
-        aria-label="Complete ${esc(q.title)}" ${q.done ? 'disabled' : ''}></button>
+      <button class="check" data-action="${q.done ? 'uncomplete-quest' : 'complete-quest'}" data-id="${q.id}"
+        aria-label="${q.done ? 'Mark not done' : 'Complete'}: ${esc(q.title)}"></button>
       <div class="card-body">
         <div class="card-title">${esc(q.title)}</div>
         <div class="card-meta">
           <span class="tag">${s.icon} ${q.stat}</span>
           <span class="tag diff-${q.difficulty}">🎲 ${d.label}</span>
-          ${q.daily ? '<span class="tag">↻ Daily</span>' : ''}
+          ${q.daily ? `<span class="tag repeat-tag">${REPEATS[repeatOf(q)].icon} ${REPEATS[repeatOf(q)].label}</span>` : ''}
           ${q.done ? '' : `<span class="tag xp">+${d.xp} XP</span>`}
           ${q.done && hasDeadline ? (q.onTime ? '<span class="tag good">⏱ On time</span>' : '<span class="tag diff-deadly">🐢 Late</span>') : ''}
         </div>
@@ -947,6 +1061,7 @@ function renderQuests() {
   $('#quest-list').innerHTML = active.map(questCard).join('');
   $('#quest-done-list').innerHTML = done.map(questCard).join('');
   $('#quest-empty').hidden = active.length > 0;
+  $('#quest-tip').hidden = !state.quests.length;
   $('#done-section').hidden = done.length === 0;
 }
 
@@ -983,12 +1098,23 @@ function renderGoals() {
   $('#goal-empty').hidden = state.goals.length > 0;
 }
 
+function renderSettings() {
+  $('#sound-toggle').checked = state.settings.sound;
+  $('#nudge-toggle').checked = state.settings.nudges;
+  if (typeof renderLeaderboardSetting === 'function') renderLeaderboardSetting();
+  const where = NativeWidget ? 'Android app' : (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? 'installed web app' : 'web');
+  $('#version-line').textContent = `TaskCrawler v${APP_VERSION} · ${where}`;
+}
+
 function renderHero() {
   $('#hero-avatar').innerHTML = avatarSVG(state.avatar, state.equip, { cls: 'idle' });
   const nameInput = $('#hero-name');
   if (document.activeElement !== nameInput) nameInput.value = state.hero.name;
   $('#hero-class').value = state.hero.cls;
-  $('#sound-toggle').checked = state.settings.sound;
+  // Chosen when the hero was created: can't be changed afterwards
+  nameInput.disabled = state.hero.locked;
+  $('#hero-class').disabled = state.hero.locked;
+  $('#hero-locked-hint').hidden = !state.hero.locked;
 
   $('#gear-score-label').textContent = `⚡ Gear Score ${gearScore()} (+${gearScore()}% gold)`;
   $('#equip-list').innerHTML = Object.entries(SLOTS).map(([slot, s]) => {
@@ -1017,7 +1143,7 @@ function renderHero() {
     [c.questsDone, 'Quests completed'], [c.goalsDone, 'Goals conquered'],
     [c.bossesDefeated, 'Bosses defeated'], [c.onTime, 'Deadlines beaten'],
     [`${currentStreak()}🔥`, 'Current streak (days)'], [c.bestStreak, 'Best streak'],
-    [c.crits, 'Natural 20s'], [c.fumbles, 'Natural 1s'],
+    [c.crits, 'Nat 20s'], [c.fumbles, 'Nat 1s'],
     [c.totalXp, 'Lifetime XP'], [state.hero.gold, 'Gold'],
   ];
   $('#records').innerHTML = records.map(([v, label]) =>
@@ -1082,12 +1208,12 @@ function renderLookOptions() {
       </div>
       ${customBodyDraft ? '<p class="hint">Using avatar/' + esc(CUSTOM_AVATAR.body.split('/').pop()) + '. The options below apply to the built-in hero.</p>' : ''}
     </div>` : '';
-  $('#look-options').innerHTML = customToggle + Object.entries(LOOK_OPTIONS).map(([key, opts]) => `
+  $('#look-options').innerHTML = customToggle + Object.entries(LOOK_OPTIONS).filter(([key]) => key !== 'race' || raceEditable()).map(([key, opts]) => `
     <div class="look-row">
       <div class="look-label">${LOOK_LABELS[key]}</div>
       <div class="look-choices">${opts.map((v) => v.startsWith('#')
         ? `<button class="swatch ${lookDraft[key] === v ? 'sel' : ''}" style="--c:${v}" data-action="look" data-key="${key}" data-value="${v}" aria-label="${LOOK_LABELS[key]} ${v}"></button>`
-        : `<button class="chip-btn ${lookDraft[key] === v ? 'sel' : ''}" data-action="look" data-key="${key}" data-value="${v}">${cap(v)}</button>`
+        : `<button class="chip-btn ${lookDraft[key] === v ? 'sel' : ''}" data-action="look" data-key="${key}" data-value="${v}">${OPTION_NAMES[v] || cap(v)}</button>`
       ).join('')}</div>
     </div>`).join('');
 }
@@ -1398,6 +1524,7 @@ document.addEventListener('click', (e) => {
   const { action, id } = btn.dataset;
   switch (action) {
     case 'complete-quest': completeQuest(id, btn.closest('.card'), btn); break;
+    case 'uncomplete-quest': uncompleteQuest(id); break;
     case 'delete-quest':   deleteQuest(id); break;
     case 'clear-done':     clearDone(); break;
     case 'pin-widget':     pinWidget(); break;
@@ -1448,26 +1575,56 @@ document.addEventListener('submit', (e) => {
 $$('.tab').forEach((t) => t.addEventListener('click', () => switchView(t.dataset.view)));
 
 $('#fab').addEventListener('click', () => {
-  const dlg = currentView === 'goals' ? $('#goal-dialog') : $('#quest-dialog');
-  dlg.showModal();
+  if (currentView === 'goals') $('#goal-dialog').showModal();
+  else openQuestDialog();
 });
 
-// Daily quests don't get deadlines: hide the field when "daily" is ticked
-$('#daily-check').addEventListener('change', (e) => { $('#due-wrap').hidden = e.target.checked; });
+// LONG PRESS a quest card (half a second) to edit it
+(() => {
+  let timer = null, start = null, fired = false;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  document.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('.card.quest');
+    if (!card || e.target.closest('button')) return;
+    fired = false;
+    start = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(() => {
+      const q = state.quests.find((x) => x.id === card.dataset.id);
+      if (!q) return;
+      fired = true;
+      navigator.vibrate?.(30);
+      openQuestDialog(q);
+    }, 500);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancel();
+  });
+  ['pointerup', 'pointercancel', 'scroll'].forEach((ev) => document.addEventListener(ev, cancel, true));
+  // stop the phone's own long-press menu, and the click that follows a long press
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('.card.quest')) e.preventDefault(); });
+  document.addEventListener('click', (e) => { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
+// Repeating quests don't get deadlines: hide the field unless it's a one-time quest
+$('#repeat-select').addEventListener('change', (e) => { $('#due-wrap').hidden = e.target.value !== 'none'; });
 
 $('#quest-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   const dueRaw = f.get('due');
-  addQuest({
+  const fields = {
     title: f.get('title').trim(),
     stat: f.get('stat'),
     difficulty: f.get('difficulty'),
-    daily: f.get('daily') === 'on',
+    repeat: f.get('repeat'),
     due: dueRaw ? new Date(dueRaw).getTime() : null,
-  });
+  };
+  if (editingQuestId) editQuest(editingQuestId, fields);
+  else addQuest(fields);
+  editingQuestId = null;
   e.target.reset();
   $('#diff-select').value = 'easy';
+  $('#repeat-select').value = 'none';
   $('#due-wrap').hidden = false;
   $('#quest-dialog').close();
 });
@@ -1486,11 +1643,18 @@ $('#goal-form').addEventListener('submit', (e) => {
 });
 
 $('#hero-name').addEventListener('change', (e) => {
+  if (state.hero.locked) return;
+  if (isRudeName(e.target.value)) {
+    toast('That name isn\'t allowed in the dungeon. Please pick another.');
+    e.target.value = state.hero.name;
+    return;
+  }
   state.hero.name = e.target.value.trim() || 'Crawler';
   save(); render();
 });
-$('#hero-class').addEventListener('change', (e) => { state.hero.cls = e.target.value; save(); render(); });
+$('#hero-class').addEventListener('change', (e) => { if (state.hero.locked) return; state.hero.cls = e.target.value; save(); render(); });
 $('#sound-toggle').addEventListener('change', (e) => { state.settings.sound = e.target.checked; save(); });
+$('#nudge-toggle').addEventListener('change', (e) => { state.settings.nudges = e.target.checked; save(); });
 $('#popup-close').addEventListener('click', closePopup);
 
 // Picking a save file: read it as text and put it in the box, ready to import
@@ -1537,12 +1701,17 @@ function firstRun() {
 populateSelects();
 sizeCanvas();
 if (resetDailies() | checkBossWeek()) save();
-if (!state.welcomed) firstRun();
+// With accounts on, the welcome tour starts after you create your hero (gate.js)
+const ACCOUNTS_ON = !!(window.FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && !/PASTE/i.test(FIREBASE_CONFIG.apiKey));
+if (!state.welcomed && !ACCOUNTS_ON) firstRun();
 render();
 switchView('quests');
 updateThreats();
 setInterval(updateThreats, 1000);
 pushWidget(); // refresh the Android widget whenever the app opens
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && resetDailies()) { save(); render(); }
+});
 $('#widget-setting').hidden = !NativeWidget; // the widget button only exists in the Android app
 
 // Look in the avatar/ and bosses/ folders for your own art; redraw once any is found
