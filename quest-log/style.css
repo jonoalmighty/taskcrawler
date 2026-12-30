@@ -859,7 +859,9 @@ svg.boss-art.mini .smoke, svg.boss-art.mini .spark, svg.boss-art.mini .zzz, svg.
 @keyframes relic-glow { from { box-shadow: 0 0 4px #ff4f7b44; } to { box-shadow: 0 0 20px #ff4f7bbb; } }
 
 /* ----- Clear completed + widget buttons ----- */
-.clear-done-btn { display: block; width: 100%; margin-top: 10px; }
+.done-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.done-head .section { margin: 0; }
+.clear-done-btn { flex: none; }
 .widget-btn { display: block; width: 100%; margin: 4px 0 14px; }
 
 /* ----- Accounts + cloud sync (cloud.js) ----- */
@@ -1227,7 +1229,7 @@ body:has(#view-quests:not(.active)) .combo { display: none; }
 .focus-open small { display: block; color: var(--muted); font-size: .8rem; }
 .focus-open.running { border-color: #ffb347; box-shadow: 0 0 12px #ff9f4344; animation: ability-glow 2.4s ease-in-out infinite; }
 
-body.focus-open { overflow: hidden; }
+body.focus-active { overflow: hidden; }
 .focus-screen { position: fixed; inset: 0; z-index: 90; overflow-y: auto; background: radial-gradient(circle at 50% 30%, #2b1a0c, #0b0806 70%);
   padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
 .focus-pick, .focus-run { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }

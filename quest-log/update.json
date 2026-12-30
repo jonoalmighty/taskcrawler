@@ -1,14 +1,14 @@
 {
- "version": "0.51",
- "build": "0a33fe2a3e8111cf",
- "builtAt": 1798664125029,
+ "version": "0.52",
+ "build": "7c290d361d8e3336",
+ "builtAt": 1798668266292,
  "minNative": 3,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 94912,
-   "sha256": "542a848c58882c7a20c64ca0688b5ad0ce3d5eeedbdd2b83833b4f5ed5593945"
+   "size": 96910,
+   "sha256": "21a9fafe6d44be6d3b06a145e007ccc8c137f1eee512bde70efb7cf4e810f323"
   },
   {
    "path": "avatar/README.md",
@@ -1032,8 +1032,8 @@
   },
   {
    "path": "focus.js",
-   "size": 12964,
-   "sha256": "d3ed4a9cffb19401737fd8881c8ac2b569b00ba50e86380605019eccbcfc6aba"
+   "size": 12968,
+   "sha256": "c3d468feb11c7d4b2bf275910f2774451bef3c999feaa8e111312c3b71ae1d89"
   },
   {
    "path": "gate.js",
@@ -1062,8 +1062,8 @@
   },
   {
    "path": "index.html",
-   "size": 34270,
-   "sha256": "e4ebb35ae89a73d038e9027e33cd3223b3892813c62cf6c128fc717d08656cd5"
+   "size": 34346,
+   "sha256": "e57ed36580eee71a4d431dd6b4b20b0d99bb51ff22bc536af00137f648d2db5b"
   },
   {
    "path": "leaderboard.js",
@@ -1102,13 +1102,13 @@
   },
   {
    "path": "style.css",
-   "size": 82321,
-   "sha256": "daac3f80c388b150cb141c8c5d7484de655fcbfb61d032ea883c649775dbdcf8"
+   "size": 82437,
+   "sha256": "280da14747f97be85f97559a1d1295c588c31eccd590060fb3be9caa1c14bf70"
   },
   {
    "path": "sw.js",
    "size": 2589,
-   "sha256": "241115ef794458d9adc4761799b1377bfadfa08b8d7c93fa23506944db91bb61"
+   "sha256": "dd62831f2c7df5f0805b5973f96f1604dabfb29db0e0a872717615d0c3d547b8"
   },
   {
    "path": "updater.js",

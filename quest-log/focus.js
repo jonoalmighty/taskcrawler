@@ -98,7 +98,7 @@ function openFocusScreen() {
   const scr = $('#focus-screen');
   if (!scr) return;
   scr.hidden = false;
-  document.body.classList.add('focus-open');
+  document.body.classList.add('focus-active');
   $('#focus-pick').hidden = !!f;
   $('#focus-run').hidden = !f;
   if (!f) { renderFocusPick(); return; }
@@ -116,7 +116,7 @@ function openFocusScreen() {
 function closeFocusScreen() {
   clearInterval(focusTimer);
   $('#focus-screen').hidden = true;
-  document.body.classList.remove('focus-open');
+  document.body.classList.remove('focus-active');
 }
 
 function renderFocusPick() {
