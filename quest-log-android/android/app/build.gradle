@@ -14,7 +14,7 @@ android {
         applicationId "com.taskcrawler.app" // the ID phones see (the Java code package stays com.questlog.app)
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 3          // NATIVE version: bump ONLY when Java/plugins/permissions change (forces an app reinstall)
-        versionName "0.52"     // shown in Android settings; web updates use APP_VERSION in quest-log/app.js
+        versionName "0.55"     // shown in Android settings; web updates use APP_VERSION in quest-log/app.js
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

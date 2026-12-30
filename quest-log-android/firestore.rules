@@ -13,7 +13,8 @@ service cloud.firestore {
     }
     function okCls(c) {
       return c in ['Fighter', 'Wizard', 'Rogue', 'Cleric', 'Ranger', 'Paladin',
-                   'Bard', 'Barbarian', 'Druid', 'Monk', 'Sorcerer', 'Warlock'];
+                   'Bard', 'Barbarian', 'Druid', 'Monk', 'Sorcerer', 'Warlock']
+        || (c == 'Creator' && request.auth.uid == 'RRz1CIjozaUvuD91vTykg4RUfQl1'); // the game's creator (creator.js)
     }
     function okLevel(v) { return v is int && v >= 1 && v <= 500; }
     function okWeek(w) { return w is string && w.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }

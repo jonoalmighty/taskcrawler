@@ -126,6 +126,7 @@ async function onAuthChanged(user) {
   if (CLOUD.user !== user) return; // signed out meanwhile
   CLOUD.synced = true;
   renderAccount();
+  if (typeof syncCreatorGear === 'function') syncCreatorGear(); // creator.js: the creator's own set and frame
   if (typeof publishCard === 'function') publishCard(); // make sure this hero is on the leaderboard
   if (typeof onSocialSignIn === 'function') onSocialSignIn(); // league + party raid (social.js)
   CLOUD.unsub = userDoc().onSnapshot(onRemoteChange, (err) => {
@@ -428,8 +429,9 @@ function renderAccount() {
   } else {
     const who = esc(CLOUD.user.email || CLOUD.user.displayName || 'your account');
     const sync = CLOUD.status ? esc(CLOUD.status) : (CLOUD.syncedAt ? `Synced ${timeAgo(CLOUD.syncedAt)}` : 'Synced');
-    status = `☁️ Signed in as <b>${who}</b><br><span class="acct-sync">${sync}</span>` +
-      `<div class="acct-saved">Saved to your account: everything. ${progressLine(state)} · Lv ${state.hero.level} · 🪙 ${state.hero.gold} · 🏆 ${Object.keys(state.achievements).length} · gear and look</div>`;
+    status = `☁️ Signed in as <b>${who}</b>${typeof meCreator === 'function' && meCreator() ? ' <span class="creator-badge">✦ CREATOR</span>' : ''}<br><span class="acct-sync">${sync}</span>` +
+      `<div class="acct-saved">Saved to your account: everything. ${progressLine(state)} · Lv ${state.hero.level} · 🪙 ${state.hero.gold} · 🏆 ${Object.keys(state.achievements).length} · gear and look</div>` +
+      `<div class="acct-id">Account ID: <code>${esc(CLOUD.user.uid)}</code></div>`;
     actions = '<button class="btn" data-action="acct-sync">🔄 Sync now</button>' +
               '<button class="btn" data-action="acct-signout">🚪 Sign out</button>';
   }

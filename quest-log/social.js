@@ -162,10 +162,10 @@ function renderLeague() {
     rows.sort((a, b) => b.xp - a.xp);
     body = rows.length ? `<ol class="lb-list league-list">${rows.map((r, i) => {
       const mine = r.id === me, zone = next && i < LEAGUE_UP_RANK && r.xp >= LEAGUE_UP_XP ? 'up' : '';
-      return `<li class="lb-row ${mine ? 'me' : ''} ${zone ? 'zone-up' : ''}">
+      return `<li class="lb-row ${mine ? 'me' : ''} ${zone ? 'zone-up' : ''} ${isCreator(r.id) ? 'creator' : ''}">
         <span class="lb-rank">${i < 3 ? MEDALS[i] : '#' + (i + 1)}</span>
         <div class="lb-av">${avatarSVG(r.look, r.gear, { customBody: false, view: '10 -10 180 160' })}</div>
-        <div class="lb-who"><b>${esc(mine ? r.name : displayName(r.name))}${mine ? ' <span class="lb-you">YOU</span>' : ''}</b>
+        <div class="lb-who"><b>${esc(mine ? r.name : displayName(r.name))}${creatorBadge(r.id)}${mine ? ' <span class="lb-you">YOU</span>' : ''}</b>
           <small>Lv ${r.level} · ${esc(r.cls)}${zone ? ' · ⬆ moving up' : ''}</small></div>
         <span class="lb-val">${r.xp} XP</span></li>`;
     }).join('')}</ol>` : '<p class="hint">Nobody has earned XP in this league yet this week. Finish a quest to take first place!</p>';
@@ -189,7 +189,7 @@ function raidBoss(code, week = weekKey()) { return RAID_BOSSES[hashStr(code + we
 function safeMember(id, m) {
   m = m && typeof m === 'object' ? m : {};
   return { id, name: typeof m.name === 'string' && m.name.trim() ? m.name.slice(0, 20) : 'Unknown Crawler',
-    race: RACES[m.race] ? m.race : 'human', cls: CLASSES.includes(m.cls) ? m.cls : '',
+    race: RACES[m.race] ? m.race : 'human', cls: CLASSES.includes(m.cls) || (m.cls === 'Creator' && isCreator(id)) ? m.cls : '',
     level: Math.max(1, int(m.level, 500)), dmg: m.week === weekKey() ? int(m.dmg, 100000) : 0 };
 }
 function raidState() {
@@ -394,7 +394,7 @@ function renderRaid() {
       <div class="raid-hp-text">${r.left <= 0 ? (state.raid.claimed === weekKey() ? '💀 Slain! Loot claimed.' : '💀 Slain! Land a hit this week to claim loot.') : `${r.left} / ${r.hp} HP`}</div>
     </div>
     <ul class="raid-members">${top.map((m) => `
-      <li class="${m.id === CLOUD.user.uid ? 'me' : ''}"><span class="rm-name">${esc(m.id === CLOUD.user.uid ? m.name : displayName(m.name))}</span>
+      <li class="${m.id === CLOUD.user.uid ? 'me' : ''}"><span class="rm-name">${esc(m.id === CLOUD.user.uid ? m.name : displayName(m.name))}${creatorBadge(m.id)}</span>
         <span class="rm-cls">Lv ${m.level} ${esc(m.cls)}</span>
         <span class="rm-bar"><span style="width:${(m.dmg / maxDmg) * 100}%"></span></span><b class="rm-dmg">${m.dmg}</b></li>`).join('')}</ul>
     <p class="hint">Quests hit the raid boss too: Trivial 5 · Easy 10 · Medium 20 · Hard 35 · Deadly 50 (crits double). Each weekly-boss attack adds ${RAID_STEP_DMG}.</p>

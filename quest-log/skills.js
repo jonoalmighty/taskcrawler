@@ -77,6 +77,16 @@ const RACE_TRAITS = {
   dragonkin: { name: 'Hoard Hunger',    desc: '+20% boss bounty.',                         add: { bossPct: 20 } },
   catfolk:   { name: "Cat's Grace",     desc: '+3 minutes of combo time.',                 add: { comboMin: 3 } },
 };
+// The Creator class (creator.js decides who may have it) gets every class's passive at once
+CLASS_PASSIVES.Creator = { name: 'Architect of the Dungeon', desc: 'Every class passive at once: ' +
+    CLASSES.map((c) => CLASS_PASSIVES[c].name).join(', ') + '.',
+  add: CLASSES.reduce((all, c) => {
+    for (const [k, v] of Object.entries(CLASS_PASSIVES[c].add)) {
+      if (k === 'statXp') { all.statXp ||= {}; for (const [s, p] of Object.entries(v)) all.statXp[s] = (all.statXp[s] || 0) + p; }
+      else all[k] = (all[k] || 0) + v;
+    }
+    return all;
+  }, {}) };
 const myPassive = () => CLASS_PASSIVES[state.hero.cls] || null;
 const myTrait = () => RACE_TRAITS[state.avatar.race] || RACE_TRAITS.human;
 function addBonus(b, add) {
@@ -127,17 +137,23 @@ const ABILITIES = {
   Sorcerer:  { icon: '🌀', name: 'Wild Magic',       desc: 'Your next quest rolls with advantage (two d20s, keep the higher).', buff: { adv: true, uses: 1 } },
   Warlock:   { icon: '👁️', name: 'Eldritch Pact',    desc: 'Gold from the void: +10 gold per hero level, right now.', instant: 'pact' },
 };
-const myAbility = () => ABILITIES[state.hero.cls] || ABILITIES.Fighter;
-const abilityReady = () => state.ability.day !== dayKey();
+const isCreatorCls = () => state.hero.cls === 'Creator';
+// The Creator has all 12; everyone else has their class's one
+const myAbilityKeys = () => (isCreatorCls() ? CLASSES : [state.hero.cls]);
+const myAbility = (cls) => ABILITIES[cls] || ABILITIES[state.hero.cls] || ABILITIES.Fighter;
+const abilityReady = (cls) => (isCreatorCls() ? state.ability.used?.[cls || CLASSES[0]] !== dayKey() : state.ability.day !== dayKey());
+const creatorReadyCount = () => CLASSES.filter((c) => abilityReady(c)).length;
 
 function soonestDeadlineQuest() {
   return state.quests.filter((q) => !q.done && q.due && !repeatOf(q))
     .sort((a, b) => a.due - b.due)[0] || null;
 }
 
-function useAbility() {
-  if (!abilityReady()) return;
-  const ab = myAbility();
+function useAbility(cls) {
+  if (!isCreatorCls()) cls = state.hero.cls;
+  else if (!ABILITIES[cls]) return;
+  if (!abilityReady(cls)) return;
+  const ab = myAbility(cls);
   let msg = '';
   switch (ab.instant) {
     case 'vanish': {
@@ -166,11 +182,17 @@ function useAbility() {
       msg = `The void pays out: +${g} 🪙`;
       break;
     }
-    default:
-      state.ability.buff = { cls: state.hero.cls, ...ab.buff };
+    default: {
+      // A second buff while one is waiting (Creator only) stacks onto it
+      const old = state.ability.buff, nb = { cls, ...ab.buff };
+      state.ability.buff = old ? { cls, uses: Math.max(old.uses, nb.uses),
+        xp: Math.min(2, (old.xp || 1) * (nb.xp || 1)), gold: Math.min(2, (old.gold || 1) * (nb.gold || 1)),
+        chest: old.chest || nb.chest, crit: old.crit || nb.crit, adv: old.adv || nb.adv } : nb;
       msg = `${ab.name} is ready: ${ab.desc}`;
+    }
   }
-  state.ability.day = dayKey();
+  if (isCreatorCls()) state.ability.used = { ...(state.ability.used || {}), [cls]: dayKey() };
+  else state.ability.day = dayKey();
   state.counters.abilitiesUsed += 1;
   abilityFx();
   toast(`${ab.icon} ${msg}`);
@@ -216,6 +238,7 @@ function giveBackBuff(cls) {
 function renderAbility() {
   const el = $('#ability-bar');
   if (!el) return;
+  if (isCreatorCls()) return renderCreatorAbilities(el);
   const ab = myAbility();
   const buff = state.ability.buff;
   const ready = abilityReady();
@@ -234,6 +257,21 @@ function renderAbility() {
     <span class="ability-icon" aria-hidden="true">${ab.icon}</span>
     <span class="ability-text"><span class="ability-name">${state.hero.cls} ability · ${ab.name}</span>
       <span class="ability-desc">${status}</span></span>${action}`;
+}
+
+// The Creator's bar: all 12 class abilities, each once a day
+function renderCreatorAbilities(el) {
+  const buff = state.ability.buff, left = creatorReadyCount();
+  const status = buff ? `<b>${ABILITIES[buff.cls].name}</b> is active${buff.uses > 1 ? ` (${buff.uses} quests left)` : ': it kicks in on your next quest'}.`
+    : left ? `Every class's power, once a day each. ${left} of ${CLASSES.length} ready.` : 'All used today. Ready again tomorrow.';
+  el.className = `ability-bar creator-abilities ${buff ? 'active' : left ? 'ready' : 'spent'}`;
+  el.innerHTML = `
+    <span class="ability-text"><span class="ability-name">✦ Creator abilities</span><span class="ability-desc">${status}</span></span>
+    <div class="creator-ab-grid">${CLASSES.map((c) => {
+      const a = ABILITIES[c], ready = abilityReady(c);
+      return `<button type="button" class="creator-ab ${ready ? '' : 'used'}" data-action="use-ability" data-cls="${c}" ${ready ? '' : 'disabled'}
+        title="${c}: ${a.name}. ${a.desc}" aria-label="${c} ability ${a.name}${ready ? '' : ' (used today)'}"><span>${a.icon}</span><small>${a.name}</small></button>`;
+    }).join('')}</div>`;
 }
 
 /* ---------- 3. Skill tree UI ---------- */
@@ -324,9 +362,11 @@ function renderTraits() {
   if (!el) return;
   const p = myPassive(), r = myTrait(), ab = myAbility();
   const race = RACES[state.avatar.race] || RACES.human;
-  el.innerHTML = `
-    <div class="trait"><span class="trait-icon">${ab.icon}</span><div><div class="trait-kind">${esc(state.hero.cls)} ability · once a day</div>
-      <b>${ab.name}</b><div class="trait-desc">${ab.desc}</div></div></div>
+  el.innerHTML = (isCreatorCls()
+    ? `<div class="trait"><span class="trait-icon">✦</span><div><div class="trait-kind">Creator abilities · each once a day</div>
+      <b>All ${CLASSES.length} class abilities</b><div class="trait-desc">${CLASSES.map((c) => `${ABILITIES[c].icon} ${ABILITIES[c].name}`).join(' · ')}</div></div></div>`
+    : `<div class="trait"><span class="trait-icon">${ab.icon}</span><div><div class="trait-kind">${esc(state.hero.cls)} ability · once a day</div>
+      <b>${ab.name}</b><div class="trait-desc">${ab.desc}</div></div></div>`) + `
     ${p ? `<div class="trait"><span class="trait-icon">⭐</span><div><div class="trait-kind">${esc(state.hero.cls)} passive · always on</div>
       <b>${p.name}</b><div class="trait-desc">${p.desc}</div></div></div>` : ''}
     <div class="trait"><span class="trait-icon">${race.icon}</span><div><div class="trait-kind">${race.label} trait · always on</div>
@@ -344,7 +384,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-action]');
   if (!t) return;
   const a = t.dataset.action;
-  if (a === 'use-ability') useAbility();
+  if (a === 'use-ability') useAbility(t.dataset.cls);
   else if (a === 'buy-skill') buySkill(t.dataset.stat, Number(t.dataset.rank));
   else if (a === 'respec-skills') respecSkills();
 });

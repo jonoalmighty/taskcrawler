@@ -1,8 +1,8 @@
 /* Service worker: lets the app open with no internet connection.
    Strategy is "network first, fall back to cache": when online you
    always get the newest code; when offline you get the last saved copy. */
-const CACHE = 'questlog-v52';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './play.js', './world.js', './skills.js', './focus.js', './cloud.js', './wordfilter.js', './leaderboard.js', './social.js', './gate.js', './reminders.js', './updater.js', './firebase-config.js', './avatar.js', './gear-pack.js', './boss-art.js', './bosses.js', './manifest.json',
+const CACHE = 'questlog-v55';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './play.js', './world.js', './skills.js', './focus.js', './cloud.js', './wordfilter.js', './leaderboard.js', './social.js', './gate.js', './reminders.js', './updater.js', './firebase-config.js', './avatar.js', './gear-pack.js', './creator.js', './boss-art.js', './bosses.js', './manifest.json',
   './bosses/raid/tax_titan.png', './bosses/raid/dread_alarm.png', './bosses/raid/dish_colossus.png', './bosses/raid/endless_meeting.png', './bosses/raid/laundry_leviathan.png', './bosses/raid/overdue_dragon.png', './bosses/mini/mop_knight.png', './bosses/mini/mushroom_clerk.png', './bosses/mini/sock_mummy.png', './bosses/mini/spam_serpent.png', './bosses/mini/box_mimic.png', './bosses/mini/snooze_yeti.png', './bosses/mini/tome_golem.png', './bosses/mini/void_kraken.png',
                 './icon.svg', './icon-192.png', './icon-512.png'];
 

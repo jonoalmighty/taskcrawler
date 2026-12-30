@@ -40,23 +40,27 @@ const LOOK_OPTIONS = {
               '#ff8fc8', '#e84393', '#c0392b', '#8e44ad', '#2e86de', '#48c9b0'],
   eyes:      ['#3b2a1a', '#7f8c8d', '#2e86de', '#27ae60', '#8e44ad', '#ff6fae', '#c0392b', '#e67e22', '#f1c40f', '#e8f8ff'],
   facial:    ['none', 'stubble', 'mustache', 'goatee', 'beard', 'longbeard'],
-  marks:     ['none', 'freckles', 'scar', 'warpaint', 'glasses', 'eyepatch'],
+  marks:     ['none', 'freckles', 'scar', 'warpaint', 'eyepatch'],
+  eyewear:   ['none', 'round', 'square', 'rectangle', 'cateye', 'halfrim', 'monocle', 'goggles',
+              'shades', 'aviator', 'roundshades', 'visor', 'heart', 'star'],
   outfit:    ['#1565c0', '#2e7d32', '#6a1b9a', '#b71c1c', '#d81b60', '#f9a825', '#ef6c00', '#00838f',
               '#5d4037', '#37474f', '#212121', '#eceff1'],
   pants:     ['#3e2c22', '#5d4037', '#263238', '#212121', '#1b5e20', '#0d47a1', '#4a148c', '#795548'],
 };
 const LOOK_LABELS = {
   race: 'Race', skin: 'Skin', hairStyle: 'Hair style', hairColor: 'Hair color', eyes: 'Eyes',
-  facial: 'Facial hair', marks: 'Face marks', outfit: 'Tunic', pants: 'Pants',
+  facial: 'Facial hair', marks: 'Face marks', eyewear: 'Eyewear', outfit: 'Tunic', pants: 'Pants',
 };
 // Friendly names for the word options (colors show as swatches instead)
 const OPTION_NAMES = {
   swept: 'Side swept', buzz: 'Buzz cut', longbeard: 'Wizard beard', warpaint: 'War paint', eyepatch: 'Eye patch',
+  rectangle: 'Rectangular', cateye: 'Cat-eye', halfrim: 'Half-rim', goggles: 'Tinker goggles', shades: 'Wayfarer shades',
+  aviator: 'Aviators', roundshades: 'Round shades', visor: 'Sport visor', heart: 'Heart shades', star: 'Star shades',
   ...Object.fromEntries(Object.entries(RACES).map(([k, r]) => [k, `${r.icon} ${r.label}`])),
 };
 const DEFAULT_LOOK = {
   race: 'human', skin: '#f1c27d', hairStyle: 'short', hairColor: '#5a3825',
-  eyes: '#3b2a1a', facial: 'none', marks: 'none', outfit: '#1565c0', pants: '#3e2c22',
+  eyes: '#3b2a1a', facial: 'none', marks: 'none', eyewear: 'none', outfit: '#1565c0', pants: '#3e2c22',
 };
 
 const SLOTS = {
@@ -505,9 +509,62 @@ function marksSVG(L) {
     case 'freckles': return '<g fill="#a0522d" opacity=".55">' + [[72, 94], [77, 98], [70, 99], [128, 94], [123, 98], [130, 99]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join('') + '</g>';
     case 'scar':     return '<path d="M74 70 L92 98" stroke="#9e3b33" stroke-width="2.5" stroke-linecap="round"/><path d="M78 80 L84 77 M82 87 L88 84" stroke="#9e3b33" stroke-width="1.6" stroke-linecap="round"/>';
     case 'warpaint': return '<path d="M72 93 L92 93 M108 93 L128 93" stroke="#c0392b" stroke-width="3.5" stroke-linecap="round"/><path d="M100 54 L100 66" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>';
-    case 'glasses':  return '<g fill="#ffffff22" stroke="#2b2b2b" stroke-width="2.5"><circle cx="84" cy="84" r="10"/><circle cx="116" cy="84" r="10"/></g><path d="M94 83 Q100 79 106 83 M74 82 L58 78 M126 82 L142 78" stroke="#2b2b2b" stroke-width="2.5" fill="none"/>';
     case 'eyepatch': return '<path d="M58 66 L142 98" stroke="#1a1a1a" stroke-width="3"/><ellipse cx="116" cy="85" rx="10" ry="9" fill="#1a1a1a"/>';
     default:         return '';
+  }
+}
+
+/* ---------- Eyewear ----------
+   Lenses sit over the eyes at (84, 84) and (116, 84). Shapes that aren't
+   symmetric are drawn once for the left eye and mirrored for the right. */
+const both = (lens) => `${lens}<g transform="translate(200 0) scale(-1 1)">${lens}</g>`;
+const ARMS = (c, w = 2.5) => `<path d="M73 80 L58 77 M127 80 L142 77" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+const GLINT = '<path d="M76 79 L80 77" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/><path d="M108 79 L112 77" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>';
+function eyewearSVG(L) {
+  const ink = '#2b2b2b', clear = '#ffffff22';
+  switch (L.eyewear) {
+    case 'round':
+      return `<g fill="${clear}" stroke="${ink}" stroke-width="2.5"><circle cx="84" cy="84" r="10"/><circle cx="116" cy="84" r="10"/></g><path d="M94 83 Q100 79 106 83 M74 82 L58 78 M126 82 L142 78" stroke="${ink}" stroke-width="2.5" fill="none"/>`;
+    case 'square':
+      return `<g fill="${clear}" stroke="${ink}" stroke-width="3"><rect x="73" y="75" width="22" height="18" rx="2.5"/><rect x="105" y="75" width="22" height="18" rx="2.5"/></g><path d="M95 82 L105 82" stroke="${ink}" stroke-width="3"/>${ARMS(ink, 3)}`;
+    case 'rectangle':
+      return `<g fill="${clear}" stroke="#3a3f4a" stroke-width="2"><rect x="72" y="79" width="24" height="12" rx="2"/><rect x="104" y="79" width="24" height="12" rx="2"/></g><path d="M96 83 L104 83" stroke="#3a3f4a" stroke-width="2"/>${ARMS('#3a3f4a', 2)}`;
+    case 'cateye':
+      return both(`<path d="M68 72 Q74 75 80 75 L94 77 Q96 86 91 91 Q84 95 77 91 Q72 86 72 80 Q70 76 68 72Z" fill="${clear}" stroke="#7a2350" stroke-width="2.6" stroke-linejoin="round"/>`) +
+        `<path d="M94 80 Q100 77 106 80" stroke="#7a2350" stroke-width="2.6" fill="none"/>${ARMS('#7a2350')}`;
+    case 'halfrim':
+      return both(`<path d="M73 87 Q74 94 84 94 Q94 94 95 87" stroke="${ink}" stroke-width="1" fill="none" opacity=".5"/><path d="M72 80 Q84 74 96 80" stroke="#5a3a22" stroke-width="4" fill="none" stroke-linecap="round"/>`) +
+        `<path d="M96 80 L104 80" stroke="#5a3a22" stroke-width="2.5"/>${ARMS('#5a3a22', 2)}`;
+    case 'monocle':
+      return '<circle cx="116" cy="84" r="10.5" fill="#ffffff22" stroke="#c9a23a" stroke-width="2.4"/><path d="M110 79 L113 77" stroke="#fff" stroke-width="1.5" opacity=".6"/>' +
+        '<path d="M125 89 Q134 108 124 128" stroke="#c9a23a" stroke-width="1.4" fill="none" stroke-dasharray="2 1.5"/>';
+    case 'goggles':
+      return '<path d="M56 82 L144 82" stroke="#5a3a22" stroke-width="7"/>' +
+        '<g stroke="#a8792a" stroke-width="4"><circle cx="84" cy="83" r="11" fill="#7fd0d6aa"/><circle cx="116" cy="83" r="11" fill="#7fd0d6aa"/></g>' +
+        '<g fill="#e0b85a"><circle cx="84" cy="72" r="1.4"/><circle cx="95" cy="83" r="1.4"/><circle cx="116" cy="72" r="1.4"/><circle cx="105" cy="83" r="1.4"/></g>' + GLINT;
+    case 'shades':
+      return both('<path d="M70 75 L96 75 L94 89 Q85 95 75 90 Z" fill="#141414" stroke="#0a0a0a" stroke-width="3" stroke-linejoin="round"/>') +
+        `<path d="M96 79 L104 79" stroke="#0a0a0a" stroke-width="3"/>${ARMS('#0a0a0a', 3)}${GLINT}`;
+    case 'aviator':
+      return both('<path d="M73 77 Q84 74 95 77 Q96 89 88 94 Q78 96 74 88 Q71 82 73 77Z" fill="#2d3340" fill-opacity=".92" stroke="#d4af37" stroke-width="1.8"/>') +
+        `<path d="M95 77 L105 77 M95 81 Q100 79 105 81" stroke="#d4af37" stroke-width="1.6" fill="none"/>${ARMS('#d4af37', 1.8)}${GLINT}`;
+    case 'roundshades':
+      return `<g fill="#1b1b1b" stroke="#c9a23a" stroke-width="1.8"><circle cx="84" cy="84" r="9.5"/><circle cx="116" cy="84" r="9.5"/></g><path d="M93.5 82 Q100 78 106.5 82" stroke="#c9a23a" stroke-width="1.8" fill="none"/>${ARMS('#c9a23a', 1.8)}${GLINT}`;
+    case 'visor':
+      return '<path d="M64 79 Q100 69 136 79 L133 91 Q100 98 67 91 Z" fill="#2a8ee0" stroke="#1a1f2a" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M70 82 Q100 74 130 82 L129 86 Q100 79 71 86Z" fill="#9fe6ff" opacity=".75"/><path d="M72 89 Q100 95 128 89" stroke="#d65cff" stroke-width="2" fill="none" opacity=".6"/>' +
+        '<path d="M64 80 L57 78 M136 80 L143 78" stroke="#1a1f2a" stroke-width="2.6"/>';
+    case 'heart':
+      return both('<path d="M84 95 L72 83 Q68 76 74 73 Q80 71 84 77 Q88 71 94 73 Q99 76 96 83 Z" fill="#ff4f93" fill-opacity=".88" stroke="#b8155e" stroke-width="2" stroke-linejoin="round"/>') +
+        `<path d="M96 80 Q100 77 104 80" stroke="#b8155e" stroke-width="2" fill="none"/>${ARMS('#b8155e', 2)}<path d="M75 78 L78 76" stroke="#fff" stroke-width="1.6" opacity=".7"/><path d="M107 78 L110 76" stroke="#fff" stroke-width="1.6" opacity=".7"/>`;
+    case 'star': {
+      const star = (cx, cy) => {
+        const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 13; p.push(`${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`); }
+        return `<polygon points="${p.join(' ')}" fill="#ffd23f" fill-opacity=".9" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/>`;
+      };
+      return star(84, 85) + star(116, 85) + `<path d="M96 82 L104 82" stroke="#b8860b" stroke-width="2"/>${ARMS('#b8860b', 2)}<circle cx="84" cy="85" r="3" fill="#3b2a1a" opacity=".6"/><circle cx="116" cy="85" r="3" fill="#3b2a1a" opacity=".6"/>`;
+    }
+    default: return '';
   }
 }
 
@@ -531,7 +588,8 @@ function faceSVG(L) {
     ${raceFaceSVG(L)}
     ${facialHairSVG(L)}
     ${L.race === 'orc' && L.facial !== 'none' && L.facial !== 'stubble' ? raceFaceSVG(L) : ''}
-    ${marksSVG(L)}`;
+    ${marksSVG(L)}
+    ${eyewearSVG(L)}`;
 }
 
 /* ---------- The full avatar ----------

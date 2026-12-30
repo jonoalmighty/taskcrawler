@@ -20,7 +20,7 @@
 
 // The version shown at the bottom of Settings (and sent with bug reports).
 // Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
-const APP_VERSION = '0.52'; // beta
+const APP_VERSION = '0.55'; // beta
 
 // Remember the last few errors so a bug report can include them
 window.RECENT_ERRORS = [];
@@ -918,7 +918,7 @@ function sanitizeSave(raw) {
 
   s.hero = {
     name: str(s.hero.name || 'Crawler', 30),
-    cls: CLASSES.includes(s.hero.cls) ? s.hero.cls : 'Fighter',
+    cls: CLASSES.includes(s.hero.cls) || s.hero.cls === 'Creator' ? s.hero.cls : 'Fighter', // Creator: checked against the account in creator.js
     level: Math.max(1, Math.floor(num(s.hero.level, 1))),
     xp: Math.max(0, Math.floor(num(s.hero.xp))),
     gold: Math.max(0, Math.floor(num(s.hero.gold))),
@@ -948,6 +948,7 @@ function sanitizeSave(raw) {
   s.achievements = Object.fromEntries(ACHIEVEMENTS.filter((a) => s.achievements?.[a.id])
     .map((a) => [a.id, num(s.achievements[a.id], Date.now())]));
 
+  if (s.avatar && s.avatar.marks === 'glasses') { s.avatar.marks = 'none'; if (!s.avatar.eyewear || s.avatar.eyewear === 'none') s.avatar.eyewear = 'round'; } // glasses moved to Eyewear
   s.avatar = Object.fromEntries(Object.entries(LOOK_OPTIONS)
     .map(([k, opts]) => [k, opts.includes(s.avatar[k]) ? s.avatar[k] : DEFAULT_LOOK[k]]));
   s.inventory = [...new Set(list(s.inventory).filter((id) => itemById(id)))];
@@ -984,7 +985,9 @@ function sanitizeSave(raw) {
     lastFed: Math.max(0, num(s.companion?.lastFed)), grown: Math.min(3, Math.max(0, Math.floor(num(s.companion?.grown)))) };
   s.skills = Object.fromEntries(Object.keys(STATS).map((k) => [k, Math.min(3, Math.max(0, Math.floor(num(s.skills?.[k]))))]));
   const bf = s.ability?.buff;
+  const used = s.ability?.used && typeof s.ability.used === 'object' ? s.ability.used : {};
   s.ability = { day: typeof s.ability?.day === 'string' ? str(s.ability.day, 10) : null,
+    used: Object.fromEntries(CLASSES.filter((c) => typeof used[c] === 'string').map((c) => [c, str(used[c], 10)])), // Creator: per-ability days
     buff: bf && CLASSES.includes(bf.cls) ? { cls: bf.cls, uses: Math.min(3, Math.max(1, Math.floor(num(bf.uses, 1)))),
       xp: Math.min(2, Math.max(0, num(bf.xp))) || undefined, gold: Math.min(2, Math.max(0, num(bf.gold))) || undefined,
       chest: bf.chest ? true : undefined, crit: bf.crit ? true : undefined, adv: bf.adv ? true : undefined } : null };
@@ -1102,6 +1105,7 @@ const itemText = (item) => (typeof itemStatsText === 'function' ? itemStatsText(
 
 function canBuy(item) {
   if (state.inventory.includes(item.id)) return { ok: false, why: 'owned' };
+  if (item.creatorOnly) return { ok: false, why: 'creator' }; // creator.js: never for sale
   if (item.bossOnly) return { ok: false, why: 'boss' }; // relics only drop from bosses
   if (state.hero.level < RARITY[item.rarity].level) return { ok: false, why: 'level' };
   if (state.hero.gold < shopPrice(item)) return { ok: false, why: 'gold' };
@@ -1330,7 +1334,8 @@ function renderHero() {
   $('#hero-class').value = state.hero.cls;
   // Race and class were chosen for good when the hero was created; the name can change any time
   nameInput.disabled = false;
-  $('#hero-class').disabled = state.hero.locked;
+  $('#hero-class').disabled = state.hero.locked && !meCreator(); // the creator can switch class any time
+  $('#hero-class option[value="Creator"]').hidden = !meCreator();
   $('#hero-locked-hint').hidden = !state.hero.locked;
 
   $('#gear-score-label').textContent = `⚡ Gear Score ${gearScore()} (+${gearScore()}% gold)`;
@@ -1383,8 +1388,9 @@ function renderShop() {
   const slotOrder = Object.keys(SLOTS);
   const items = ITEMS
     .filter((i) => shopFilter === 'all' || i.slot === shopFilter)
+    .filter((i) => !i.creatorOnly || (meCreator() && state.inventory.includes(i.id))) // only the creator sees the creator set
     .sort((a, b) => slotOrder.indexOf(a.slot) - slotOrder.indexOf(b.slot)
-      || !!a.bossOnly - !!b.bossOnly || a.price - b.price); // relics last in each slot
+      || !!b.creatorOnly - !!a.creatorOnly || !!a.bossOnly - !!b.bossOnly || a.price - b.price); // creator set first, relics last in each slot
 
   $('#shop-grid').innerHTML = items.map((item) => {
     const rar = RARITY[item.rarity];
@@ -1766,7 +1772,7 @@ function populateSelects() {
   $$('.stat-select').forEach((sel) => { sel.innerHTML = statOpts; });
   $('#diff-select').innerHTML = Object.entries(DIFFICULTIES)
     .map(([k, d]) => `<option value="${k}" ${k === 'easy' ? 'selected' : ''}>${d.label} (${d.xp} XP)</option>`).join('');
-  $('#hero-class').innerHTML = CLASSES.map((c) => `<option>${c}</option>`).join('');
+  $('#hero-class').innerHTML = CLASSES.map((c) => `<option>${c}</option>`).join('') + '<option value="Creator" hidden>✦ Creator</option>';
 }
 
 // <input type="datetime-local"> wants "YYYY-MM-DDTHH:MM" in LOCAL time
@@ -1926,7 +1932,13 @@ $('#hero-name').addEventListener('change', (e) => {
   // show the new name on the leaderboard, league and party right away
   if (typeof scheduleLeaguePublish === 'function') { scheduleLeaguePublish(); scheduleRaidPublish(); }
 });
-$('#hero-class').addEventListener('change', (e) => { if (state.hero.locked) return; state.hero.cls = e.target.value; save(); render(); });
+$('#hero-class').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (state.hero.locked && !meCreator()) return;
+  if (v === 'Creator' && !meCreator()) return;
+  state.hero.cls = v; save(); render();
+  if (meCreator() && typeof scheduleLeaguePublish === 'function') { scheduleLeaguePublish(); scheduleRaidPublish(); }
+});
 $('#sound-toggle').addEventListener('change', (e) => { state.settings.sound = e.target.checked; save(); });
 $('#nudge-toggle').addEventListener('change', (e) => { state.settings.nudges = e.target.checked; save(); });
 $('#popup-close').addEventListener('click', closePopup);

@@ -124,6 +124,7 @@ function renderCreateAvatar() {
 
 function randomCreateLook() {
   for (const [key, opts] of Object.entries(LOOK_OPTIONS)) if (key !== 'race') state.avatar[key] = pick(opts);
+  if (Math.random() < 0.7) state.avatar.eyewear = 'none';
   save();
   renderCreateAvatar();
 }

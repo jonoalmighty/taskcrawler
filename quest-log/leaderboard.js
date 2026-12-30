@@ -62,15 +62,16 @@ async function removeCard() {
 function safeLook(json) {
   let raw = {};
   try { raw = JSON.parse(json) || {}; } catch { /* bad data: use the default look */ }
+  if (raw && raw.marks === 'glasses') { raw.marks = 'none'; if (!raw.eyewear || raw.eyewear === 'none') raw.eyewear = 'round'; } // heroes saved before Eyewear
   return Object.fromEntries(Object.entries(LOOK_OPTIONS)
     .map(([k, opts]) => [k, opts.includes(raw[k]) ? raw[k] : DEFAULT_LOOK[k]]));
 }
-function safeGear(json) {
+function safeGear(json, uid) {
   let raw = {};
   try { raw = JSON.parse(json) || {}; } catch { /* ignore */ }
   return Object.fromEntries(Object.keys(EMPTY_EQUIP).map((slot) => {
     const it = itemById(raw[slot]);
-    return [slot, it && it.slot === slot ? it.id : null];
+    return [slot, it && it.slot === slot && (!it.creatorOnly || isCreator(uid)) ? it.id : null]; // creator gear only on the creator's row
   }));
 }
 const int = (v, max) => (Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0);
@@ -79,9 +80,9 @@ function safeRow(id, d) {
     id,
     name: typeof d.name === 'string' && d.name.trim() ? d.name.slice(0, 20) : 'Unknown Crawler',
     race: RACES[d.race] ? d.race : 'human',
-    cls: typeof d.cls === 'string' ? d.cls.slice(0, 20) : '',
+    cls: typeof d.cls === 'string' && (d.cls !== 'Creator' || isCreator(id)) ? d.cls.slice(0, 20) : '',
     level: Math.max(1, int(d.level, 500)), trophies: int(d.trophies, 100), bosses: int(d.bosses, 500),
-    look: safeLook(d.look), gear: safeGear(d.gear),
+    look: safeLook(d.look), gear: safeGear(d.gear, id),
   };
 }
 
@@ -110,11 +111,11 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 function boardRow(r, rank, me) {
   const race = RACES[r.race];
   return `
-    <li class="lb-row ${me ? 'me' : ''}">
+    <li class="lb-row ${me ? 'me' : ''} ${isCreator(r.id) ? 'creator' : ''}">
       <span class="lb-rank">${rank >= 1 && rank <= 3 ? MEDALS[rank - 1] : rank ? '#' + rank : '–'}</span>
       <div class="lb-av">${avatarSVG(r.look, r.gear, { customBody: false, view: '10 -10 180 160' })}</div>
       <div class="lb-who">
-        <b>${esc(me ? r.name : displayName(r.name))}${me ? ' <span class="lb-you">YOU</span>' : ''}</b>
+        <b>${esc(me ? r.name : displayName(r.name))}${creatorBadge(r.id)}${me ? ' <span class="lb-you">YOU</span>' : ''}</b>
         <small>Lv ${r.level} · ${r.race === 'human' ? '' : esc(race.label) + ' '}${esc(r.cls)}</small>
       </div>
       <span class="lb-val">${LB_TABS[LB.tab].value(r)}</span>
