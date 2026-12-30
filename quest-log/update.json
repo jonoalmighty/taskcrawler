@@ -1,14 +1,14 @@
 {
- "version": "0.5",
- "build": "560811394555837f",
- "builtAt": 1798663777841,
+ "version": "0.51",
+ "build": "0a33fe2a3e8111cf",
+ "builtAt": 1798664125029,
  "minNative": 3,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 96909,
-   "sha256": "326678737ec12f6288e5af410e4c5d574b886e56f8a31db3b5b3d76be30d2dcf"
+   "size": 94912,
+   "sha256": "542a848c58882c7a20c64ca0688b5ad0ce3d5eeedbdd2b83833b4f5ed5593945"
   },
   {
    "path": "avatar/README.md",
@@ -1108,7 +1108,7 @@
   {
    "path": "sw.js",
    "size": 2589,
-   "sha256": "1c4e51ef5726854ab30d5af0b4e87870e5e1e6f13c557b39f4cb47d123fd0ee5"
+   "sha256": "241115ef794458d9adc4761799b1377bfadfa08b8d7c93fa23506944db91bb61"
   },
   {
    "path": "updater.js",
