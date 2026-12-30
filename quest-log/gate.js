@@ -79,7 +79,7 @@ function setupCreate() {
   const veteran = state.hero.level > 1 || state.counters.questsDone > 0 || state.hero.name !== 'Crawler';
   $('#create-intro').innerHTML = veteran
     ? 'Welcome back! New: pick your hero\'s <b>race</b>, adjust your look, then lock in your name, race and class. <b>Your progress is kept.</b>'
-    : 'Choose wisely, Crawler. Your name, race and class are <b>locked in forever</b>.';
+    : 'Choose wisely, Crawler. Your race and class are <b>locked in forever</b>. You can change your name later.';
   $('#create-name').value = state.hero.name === 'Crawler' ? '' : state.hero.name;
   gateClass = veteran ? state.hero.cls : null;
   gateRace = null; // everyone picks a race (it's new for existing heroes too)

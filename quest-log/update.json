@@ -1,14 +1,14 @@
 {
  "version": "0.5",
- "build": "a8971c8bd054e0f1",
- "builtAt": 1798663217436,
+ "build": "560811394555837f",
+ "builtAt": 1798663777841,
  "minNative": 3,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 94579,
-   "sha256": "e9172f449fb22ad17069a95bc30c0adc8a0148436040c268a51a88e8c2a2408e"
+   "size": 96909,
+   "sha256": "326678737ec12f6288e5af410e4c5d574b886e56f8a31db3b5b3d76be30d2dcf"
   },
   {
    "path": "avatar/README.md",
@@ -1037,8 +1037,8 @@
   },
   {
    "path": "gate.js",
-   "size": 8284,
-   "sha256": "76454dd839ccc2b7aa6dc7538bcead36528d615732ab166b3e65a896ca084608"
+   "size": 8486,
+   "sha256": "0f7dd25d57599fcf9f7ffa9ac916261c0bb5a3e2f4d815b31d54281711d90248"
   },
   {
    "path": "gear-pack.js",
@@ -1062,8 +1062,8 @@
   },
   {
    "path": "index.html",
-   "size": 33995,
-   "sha256": "d7fbd343f26320c5756378c8c8fb2aaf84ab11cfb6a8fce1b50aead6570f6b56"
+   "size": 34270,
+   "sha256": "e4ebb35ae89a73d038e9027e33cd3223b3892813c62cf6c128fc717d08656cd5"
   },
   {
    "path": "leaderboard.js",
@@ -1102,13 +1102,13 @@
   },
   {
    "path": "style.css",
-   "size": 80805,
-   "sha256": "86ff23cad9bed85abe1748c17d027e5cb1b87d75e39bc8d76dafde01c8f07bc9"
+   "size": 82321,
+   "sha256": "daac3f80c388b150cb141c8c5d7484de655fcbfb61d032ea883c649775dbdcf8"
   },
   {
    "path": "sw.js",
    "size": 2589,
-   "sha256": "a336df9370aed634f6785ed0e4b97b384705ac9184901dec417865a77f2fd461"
+   "sha256": "1c4e51ef5726854ab30d5af0b4e87870e5e1e6f13c557b39f4cb47d123fd0ee5"
   },
   {
    "path": "updater.js",
@@ -1142,8 +1142,8 @@
   },
   {
    "path": "world.js",
-   "size": 21339,
-   "sha256": "1e67ee2d4e68891b160f233ca2e0e709d2b2828fc897ff53b87a33789d9c31e1"
+   "size": 21342,
+   "sha256": "03b9ce70dbe63955c9751cf9d10e19fc647614c3d6fca28093f45c5d40e87995"
   }
  ]
 }

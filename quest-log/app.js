@@ -1328,8 +1328,8 @@ function renderHero() {
   const nameInput = $('#hero-name');
   if (document.activeElement !== nameInput) nameInput.value = state.hero.name;
   $('#hero-class').value = state.hero.cls;
-  // Chosen when the hero was created: can't be changed afterwards
-  nameInput.disabled = state.hero.locked;
+  // Race and class were chosen for good when the hero was created; the name can change any time
+  nameInput.disabled = false;
   $('#hero-class').disabled = state.hero.locked;
   $('#hero-locked-hint').hidden = !state.hero.locked;
 
@@ -1752,7 +1752,8 @@ function switchView(view) {
   currentView = view;
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
-  $('#fab').hidden = !(view === 'quests' || view === 'goals');
+  $('#fab').hidden = view !== 'quests';
+  if (view === 'dungeon' && typeof renderDescent === 'function') renderDescent();
   if (view === 'quests') fitQuestTags(); // sizes can only be measured while it's showing
   if (view === 'shop') $('#shopkeeper').innerHTML = `<span class="sys-label">SHOP:</span> ${esc(pick(QUIPS.shopkeeper))}`;
   if (view !== 'shop' && shopPreview) { shopPreview = null; renderShop(); }
@@ -1813,6 +1814,7 @@ document.addEventListener('click', (e) => {
     case 'shop-preview':   shopPreview = shopPreview === id ? null : id; renderShop(); break;
     case 'buy':            buyItem(id); break;
     case 'toggle-equip':   toggleEquip(id); break;
+    case 'new-goal':       $('#goal-dialog').showModal(); break;
     case 'goto-shop':      shopFilter = btn.dataset.slot; switchView('shop'); renderShop(); break;
     // avatar
     case 'open-customize': openCustomize(); break;
@@ -1845,10 +1847,7 @@ document.addEventListener('submit', (e) => {
 
 $$('.tab').forEach((t) => t.addEventListener('click', () => switchView(t.dataset.view)));
 
-$('#fab').addEventListener('click', () => {
-  if (currentView === 'goals') $('#goal-dialog').showModal();
-  else openQuestDialog();
-});
+$('#fab').addEventListener('click', () => openQuestDialog());
 
 // LONG PRESS a quest card (half a second) to edit it
 (() => {
@@ -1914,14 +1913,18 @@ $('#goal-form').addEventListener('submit', (e) => {
 });
 
 $('#hero-name').addEventListener('change', (e) => {
-  if (state.hero.locked) return;
   if (isRudeName(e.target.value)) {
     toast('That name isn\'t allowed in the dungeon. Please pick another.');
     e.target.value = state.hero.name;
     return;
   }
-  state.hero.name = e.target.value.trim() || 'Crawler';
+  const name = e.target.value.trim().slice(0, 30) || 'Crawler';
+  if (name === state.hero.name) return;
+  state.hero.name = name;
   save(); render();
+  toast(`✏️ You are now known as ${name}.`);
+  // show the new name on the leaderboard, league and party right away
+  if (typeof scheduleLeaguePublish === 'function') { scheduleLeaguePublish(); scheduleRaidPublish(); }
 });
 $('#hero-class').addEventListener('change', (e) => { if (state.hero.locked) return; state.hero.cls = e.target.value; save(); render(); });
 $('#sound-toggle').addEventListener('change', (e) => { state.settings.sound = e.target.checked; save(); });

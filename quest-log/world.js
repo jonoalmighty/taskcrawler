@@ -357,7 +357,7 @@ function worldTick() {
   changed = maybeSpawnMonster() || changed;
   if (changed) save();
   renderEncounter();
-  if (currentView === 'boss') renderDescent();
+  if (currentView === 'dungeon') renderDescent();
 }
 setInterval(worldTick, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') worldTick(); });

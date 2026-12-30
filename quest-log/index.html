@@ -67,7 +67,6 @@
         <h2>Quest Log</h2>
         <p class="subtitle">Your to-dos. Deadlines bring danger. Complete them, roll for loot.</p>
         <button type="button" id="chest-tray" class="chest-tray" hidden></button>
-        <div class="week-mod"></div>
         <div id="ability-bar" class="ability-bar"></div>
         <button type="button" id="focus-open" class="focus-open"></button>
         <div id="encounter" class="encounter" hidden></div>
@@ -81,28 +80,33 @@
           <ul id="quest-done-list" class="list"></ul>
           <button class="btn clear-done-btn" data-action="clear-done">🧹 Clear completed</button>
         </div>
+
+        <div class="goals-head">
+          <h3 class="section">Campaign Goals</h3>
+          <button type="button" class="chip-btn" data-action="new-goal">＋ New goal</button>
+        </div>
+        <p class="hint">Long-term goals. Each one is a siege you win a little at a time.</p>
+        <ul id="goal-list" class="list"></ul>
+        <div id="goal-empty" class="sys-box empty">
+          <span class="sys-label">SYSTEM:</span> No campaign goals yet. Bold strategy. Tap <b>＋ New goal</b> to set one, like "Read 12 books" or "Run 50 miles".
+        </div>
       </section>
 
       <!-- ===== WEEKLY BOSS ===== -->
       <section id="view-boss" class="view">
         <h2>Weekly Boss</h2>
-        <p class="subtitle" id="boss-week"></p>
         <div class="week-mod"></div>
+        <p class="subtitle" id="boss-week"></p>
         <div id="boss-root"></div>
         <h3 class="section">Party Raid</h3>
         <div id="raid" class="panel raid"></div>
-        <h3 class="section">The Descent</h3>
-        <div id="descent" class="panel descent"></div>
       </section>
 
-      <!-- ===== GOALS ===== -->
-      <section id="view-goals" class="view">
-        <h2>Campaign Goals</h2>
-        <p class="subtitle">Long-term goals. Each one is a siege you win a little at a time.</p>
-        <ul id="goal-list" class="list"></ul>
-        <div id="goal-empty" class="sys-box empty">
-          <span class="sys-label">SYSTEM:</span> No campaign goals yet. Bold strategy. Tap <b>+</b> to set one, like "Read 12 books" or "Run 50 miles".
-        </div>
+      <!-- ===== DUNGEON ===== -->
+      <section id="view-dungeon" class="view">
+        <h2>The Descent</h2>
+        <p class="subtitle">Go one floor deeper each day you complete a quest.</p>
+        <div id="descent" class="panel descent"></div>
       </section>
 
       <!-- ===== HERO ===== -->
@@ -123,7 +127,7 @@
             <label class="field"><span>Name</span><input id="hero-name" type="text" maxlength="30" autocomplete="off"></label>
             <label class="field"><span>Class</span><select id="hero-class"></select></label>
           </div>
-          <p class="hint" id="hero-locked-hint" hidden>🔒 Name, race and class were locked in when your hero was created.</p>
+          <p class="hint" id="hero-locked-hint" hidden>✏️ You can change your name any time. 🔒 Race and class were locked in when your hero was created.</p>
         </div>
         <h3 class="section">Ability Scores</h3>
         <div class="stats" id="stats"></div>
@@ -149,6 +153,23 @@
             <div class="hint" id="shop-preview-label"></div>
           </div>
         </div>
+        <div class="founder-card" aria-disabled="true">
+            <span class="founder-ribbon">Coming Soon</span>
+            <div class="founder-head">
+              <span class="founder-icon" aria-hidden="true">🏰</span>
+              <div>
+                <div class="founder-title">Founder's Pack</div>
+                <div class="founder-price">$9.99 · one-time</div>
+              </div>
+            </div>
+            <ul class="founder-perks">
+              <li>🏅 Permanent <b>Founder</b> badge on the leaderboard</li>
+              <li>🖼️ Exclusive golden Founder avatar frame</li>
+              <li>🐉 A Founder-only pet</li>
+              <li>📜 Your hero's name in the credits</li>
+            </ul>
+            <button type="button" class="btn founder-btn" disabled>Not available yet</button>
+          </div>
         <div class="sys-box shopkeeper" id="shopkeeper"></div>
         <div class="filters" id="shop-filters"></div>
         <div class="shop-grid" id="shop-grid"></div>
@@ -194,6 +215,14 @@
       <!-- ===== SETTINGS ===== -->
       <section id="view-settings" class="view">
         <h2>Settings</h2>
+        <h3 class="section">Support TaskCrawler</h3>
+        <div class="panel support-panel">
+          <p class="hint save-hint">TaskCrawler is made by one person. If it helps you slay your to-do list, you can toss a coin to the dungeon master.</p>
+          <button type="button" class="btn btn-gold tip-btn" data-action="tip">☕ Tip the Dungeon Master</button>
+          <p class="hint tip-note">Opens Ko-fi, where you can tip any amount by card or PayPal. Tips are a thank-you and don't unlock anything.</p>
+
+        </div>
+
 
         <!-- Account (cloud.js). Hidden until firebase-config.js is filled in. -->
         <div id="account-wrap" hidden>
@@ -267,31 +296,6 @@
           <button class="btn btn-danger" data-action="reset">Reset all progress</button>
         </div>
 
-        <h3 class="section">Support TaskCrawler</h3>
-        <div class="panel support-panel">
-          <p class="hint save-hint">TaskCrawler is made by one person. If it helps you slay your to-do list, you can toss a coin to the dungeon master.</p>
-          <button type="button" class="btn btn-gold tip-btn" data-action="tip">☕ Tip the Dungeon Master</button>
-          <p class="hint tip-note">Opens Ko-fi, where you can tip any amount by card or PayPal. Tips are a thank-you and don't unlock anything.</p>
-
-          <div class="founder-card" aria-disabled="true">
-            <span class="founder-ribbon">Coming Soon</span>
-            <div class="founder-head">
-              <span class="founder-icon" aria-hidden="true">🏰</span>
-              <div>
-                <div class="founder-title">Founder's Pack</div>
-                <div class="founder-price">$9.99 · one-time</div>
-              </div>
-            </div>
-            <ul class="founder-perks">
-              <li>🏅 Permanent <b>Founder</b> badge on the leaderboard</li>
-              <li>🖼️ Exclusive golden Founder avatar frame</li>
-              <li>🐉 A Founder-only pet</li>
-              <li>📜 Your hero's name in the credits</li>
-            </ul>
-            <button type="button" class="btn founder-btn" disabled>Not available yet</button>
-          </div>
-        </div>
-
         <h3 class="section">Help</h3>
         <div class="panel">
           <p class="hint save-hint">Found a bug or have an idea? Send it straight to the developer.</p>
@@ -311,7 +315,8 @@
   <nav class="tabs">
     <button class="tab active" data-view="quests"><span>📜</span>Quests</button>
     <button class="tab" data-view="boss"><span>👹</span>Boss</button>
-    <button class="tab" data-view="goals"><span>🏰</span>Goals</button>
+    <button class="tab" data-view="dungeon"><span>🕳️</span>Dungeon</button>
+
     <button class="tab" data-view="hero"><span>🧙</span>Hero</button>
     <button class="tab" data-view="shop"><span>💰</span>Shop</button>
     <button class="tab" data-view="trophies"><span>🏆</span>Trophies</button>
@@ -517,7 +522,7 @@
       <!-- 3. New hero: pick a name and class, then lock them in -->
       <form id="gate-create" class="gate-panel" hidden>
         <h2>Create Your Hero</h2>
-        <p class="hint" id="create-intro">Choose wisely, Crawler. Your name, race and class are <b>locked in forever</b>.</p>
+        <p class="hint" id="create-intro">Choose wisely, Crawler. Your race and class are <b>locked in forever</b>. You can change your name later.</p>
         <div class="create-hero">
           <div class="create-avatar" id="create-avatar"></div>
           <div class="create-look-btns">
