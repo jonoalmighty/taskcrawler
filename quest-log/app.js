@@ -20,7 +20,7 @@
 
 // The version shown at the bottom of Settings (and sent with bug reports).
 // Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
-const APP_VERSION = '0.415'; // beta
+const APP_VERSION = '0.5'; // beta
 
 // Remember the last few errors so a bug report can include them
 window.RECENT_ERRORS = [];
@@ -68,6 +68,62 @@ const ACHIEVEMENTS = [
     desc: 'Complete your first quest.',
     quip: 'You did a thing. One whole thing. The dungeon is... mildly impressed.',
     test: (s) => s.counters.questsDone >= 1 },
+  { id: 'first_chest', icon: '🎁', tier: 'bronze', name: 'Finders Keepers',
+    desc: 'Open your first loot chest.',
+    quip: 'It was not a mimic. This time.',
+    test: (s) => s.counters.chestsOpened >= 1 },
+  { id: 'legend_chest', icon: '👑', tier: 'legendary', name: 'Jackpot of the Deep',
+    desc: 'Open a Legendary chest.',
+    quip: 'The dungeon checks its pockets. Something is definitely missing.',
+    test: (s) => s.counters.legendaryChests >= 1 },
+  { id: 'combo_5', icon: '🔥', tier: 'gold', name: 'Chain Reaction',
+    desc: 'Reach a ×5 combo.',
+    quip: 'Five quests, no breaks. Your to-do list is filing a complaint.',
+    test: (s) => s.counters.bestCombo >= 5 },
+  { id: 'monster_5', icon: '🗡️', tier: 'silver', name: 'Pest Control',
+    desc: 'Defeat 5 wandering monsters.',
+    quip: 'The Sock Wraith union has filed a formal complaint.',
+    test: (s) => s.counters.monstersSlain >= 5 },
+  { id: 'floor_10', icon: '🕳️', tier: 'gold', name: 'Into the Depths',
+    desc: 'Reach floor 10 of the Descent.',
+    quip: 'Ten floors down. The wifi is terrible but the loot is great.',
+    test: (s) => s.dungeon.floor >= 10 },
+  { id: 'floor_30', icon: '🌋', tier: 'legendary', name: 'Deep Delver',
+    desc: 'Reach floor 30 of the Descent.',
+    quip: 'Thirty days of showing up. The dungeon is starting to respect you.',
+    test: (s) => s.dungeon.floor >= 30 },
+  { id: 'pet_hatch', icon: '🐣', tier: 'bronze', name: 'It\'s Alive!',
+    desc: 'Hatch your companion\'s egg.',
+    quip: 'Congratulations, you are now responsible for a small dungeon creature.',
+    test: (s) => s.companion.grown >= 1 || (s.counters.petsGrown || 0) >= 1 },
+  { id: 'pet_grown', icon: '🐉', tier: 'gold', name: 'Fully Grown',
+    desc: 'Raise your companion to its final stage.',
+    quip: 'It still sleeps on your quest log. It is now much heavier.',
+    test: (s) => s.companion.grown >= 3 || (s.counters.petsGrown || 0) >= 3 },
+  { id: 'ability_10', icon: '🌀', tier: 'silver', name: 'Signature Move',
+    desc: 'Use your class ability 10 times.',
+    quip: 'You have a move now. You will not stop talking about it.',
+    test: (s) => s.counters.abilitiesUsed >= 10 },
+  { id: 'skill_max', icon: '🌟', tier: 'gold', name: 'Specialist',
+    desc: 'Max out any branch of the skill tree.',
+    quip: 'You are now extremely good at exactly one thing. Classic adventurer.',
+    test: (s) => Object.values(s.skills).some((r) => r >= 3) },
+  { id: 'focus_5', icon: '🕯️', tier: 'silver', name: 'Torchbearer',
+    desc: 'Finish 5 focus expeditions.',
+    quip: 'You stared at one thing for a long time. In this economy? Impressive.',
+    test: (s) => s.counters.expeditions >= 5 },
+  { id: 'focus_600', icon: '🧘', tier: 'legendary', name: 'The Deep Focus',
+    desc: 'Spend 10 hours on focus expeditions.',
+    quip: 'Ten hours in the corridor. The torches know your name now.',
+    test: (s) => s.counters.focusMinutes >= 600 },
+  { id: 'raid_1', icon: '🛡️', tier: 'gold', name: 'Raid Night',
+    desc: 'Defeat a raid boss with your party.',
+    quip: 'Nothing bonds a party like hitting something enormous together.',
+    test: (s) => s.counters.raidsWon >= 1 },
+  { id: 'league_gold', icon: '🥇', tier: 'gold', name: 'Gold Standard',
+    desc: 'Reach the Gold League.',
+    quip: 'You are now officially better than the goblins in Silver.',
+    test: (s) => s.league.best >= 2 },
   { id: 'quests_10', icon: '👺', tier: 'silver', name: 'Productive Little Goblin',
     desc: 'Complete 10 quests.',
     quip: 'Ten tasks down. Your ancestors are watching. Most of them are confused, but watching.',
@@ -226,10 +282,24 @@ function freshState() {
     inventory: [],
     boss: null,
     bossHistory: [],
+    chests: [],                 // unopened loot chests (play.js)
+    combo: { n: 0, last: 0 },   // combo meter (play.js)
+    monster: null, monsterDay: null,                      // wandering monster (world.js)
+    dungeon: { floor: 0, lastDay: null },                 // the Descent (world.js)
+    companion: { name: 'Gloomling', food: 0, lastFed: 0, grown: 0 }, // growing pet (world.js)
+    skills: { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 },  // skill tree ranks (skills.js)
+    ability: { day: null, buff: null },                   // daily class ability (skills.js)
+    streakShield: false,                                   // Cleric's Sanctuary
+    petGrowth: {},                                         // snacks eaten by each pet you own (world.js)
+    focus: null,                                           // running focus expedition (focus.js)
+    seenWeekMod: null,                                     // last week whose omen was announced (focus.js)
+    league: { week: null, xp: 0, tier: 0, best: 0, pending: null, last: null }, // weekly league (social.js)
+    raid: { code: null, week: null, dmg: 0, claimed: null },                     // party raid (social.js)
     counters: {
       questsDone: 0, goalsDone: 0, deadlyDone: 0, crits: 0, fumbles: 0,
       totalXp: 0, streak: 0, bestStreak: 0, lastActiveDay: null, nightOwl: false,
       onTime: 0, late: 0, clutch: 0, purchases: 0, bossesDefeated: 0,
+      chestsOpened: 0, legendaryChests: 0, bestCombo: 0, monstersSlain: 0, abilitiesUsed: 0, petsGrown: 0, expeditions: 0, focusMinutes: 0, raidsWon: 0,
     },
     settings: { sound: true, useCustomBody: true, remind: '60', nudges: true, leaderboard: true, voice: true },
     welcomed: false,
@@ -247,6 +317,12 @@ function mergeSave(saved) {
     avatar: { ...d.avatar, ...saved.avatar },
     equip: { ...d.equip, ...saved.equip },
     counters: { ...d.counters, ...saved.counters },
+    dungeon: { ...d.dungeon, ...saved.dungeon },
+    companion: { ...d.companion, ...saved.companion },
+    skills: { ...d.skills, ...saved.skills },
+    ability: { ...d.ability, ...saved.ability },
+    league: { ...d.league, ...saved.league },
+    raid: { ...d.raid, ...saved.raid },
     settings: { ...d.settings, ...saved.settings },
   };
 }
@@ -349,6 +425,7 @@ let state = loadState();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const dayKey = (date = new Date()) => date.toLocaleDateString('en-CA'); // "2026-12-28"
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
+const twoDaysAgoKey = () => { const d = new Date(); d.setDate(d.getDate() - 2); return dayKey(d); };
 
 /* Repeating quests. A quest with daily: true repeats; `repeat` says how often.
    (Old saves only have daily: true, so a missing `repeat` means daily.)
@@ -376,18 +453,21 @@ const fmtMod = (m) => (m >= 0 ? `+${m}` : `${m}`);
 
 // Gear score = total power of equipped items. Each point = +1% gold earned.
 const gearScore = () => Object.values(state.equip).reduce((sum, id) => sum + (itemById(id)?.power || 0), 0);
-const goldMult = () => 1 + gearScore() / 100;
+const goldMult = () => 1 + (gearScore() + (typeof bonuses === 'function' ? bonuses().goldPct : 0)) / 100; // + Fortune skill (skills.js)
 
 function currentStreak() {
   const c = state.counters;
-  return (c.lastActiveDay === dayKey() || c.lastActiveDay === yesterdayKey()) ? c.streak : 0;
+  if (c.lastActiveDay === dayKey() || c.lastActiveDay === yesterdayKey()) return c.streak;
+  return state.streakShield && c.lastActiveDay === twoDaysAgoKey() ? c.streak : 0; // Sanctuary holds it for one missed day
 }
 
 function bumpStreak() {
   const c = state.counters;
   const today = dayKey();
   if (c.lastActiveDay === today) return;
-  c.streak = c.lastActiveDay === yesterdayKey() ? c.streak + 1 : 1;
+  const shielded = state.streakShield && c.lastActiveDay === twoDaysAgoKey();
+  c.streak = c.lastActiveDay === yesterdayKey() || shielded ? c.streak + 1 : 1;
+  if (shielded) { state.streakShield = false; setTimeout(() => toast('✨ Sanctuary held: your streak survived the missed day!'), 1400); }
   c.lastActiveDay = today;
   c.bestStreak = Math.max(c.bestStreak, c.streak);
 }
@@ -410,6 +490,7 @@ function grantRewards({ xp = 0, gold = 0, stat = null, statPoints = 1 }) {
   h.xp += xp;
   h.gold += gold;
   state.counters.totalXp += xp;
+  if (xp > 0 && typeof leagueAddXp === 'function') leagueAddXp(xp); // weekly league (social.js)
   if (stat) state.stats[stat] += statPoints;
 
   while (h.xp >= xpToNext(h.level)) {
@@ -559,11 +640,24 @@ async function completeQuest(id, cardEl, checkEl) {
   playSound('blip');
   burst(x, y + r.height / 2, { count: 18, colors: [STATS[q.stat].color, '#f2c14e'], power: 5 });
 
-  const roll = await rollD20Animated();
+  const buff = takeBuff(); // today's class ability, if one is waiting (skills.js)
+  const bon = bonuses();   // gear perks + skill tree (skills.js)
+  let roll = await rollD20Animated();
+  if (roll === 1 && bon.lucky) { // Halfling luck: a natural 1 is rerolled once
+    roll = rollDie(20);
+    setTimeout(() => floatText(`🍀 Lucky! Rerolled: ${roll}`, x - 60, y - 160, 'gold'), 300);
+  }
+  if (buff?.adv) { // Wild Magic: roll again, keep the higher
+    const second = rollDie(20);
+    setTimeout(() => floatText(`🌀 Advantage: ${roll} & ${second}`, x - 60, y - 140, 'combo'), 300);
+    roll = Math.max(roll, second);
+  }
+  const crit = roll >= 20 - bon.critRange || !!buff?.crit;
+  if (crit && roll !== 20) setTimeout(() => floatText(buff?.crit ? '🛡️ Divine Smite!' : `🎯 Critical on a ${roll}!`, x - 50, y - 110, 'crit'), 250);
   const diff = DIFFICULTIES[q.difficulty];
-  const mult = roll === 20 ? 2 : 1;
+  const mult = crit ? 2 : 1;
   let xp = diff.xp * mult;
-  const gold = Math.round(diff.gold * mult * goldMult());
+  const gold = Math.round(diff.gold * mult * goldMult() * (buff?.gold || 1));
 
   const c = state.counters;
   // Deadline bonus: beat the clock = +25% XP
@@ -577,28 +671,52 @@ async function completeQuest(id, cardEl, checkEl) {
       q.onTime = true;
       c.onTime += 1;
       if (t.ms < 3.6e6) c.clutch += 1;
-      const bonus = Math.max(1, Math.round(xp * 0.25));
+      const bonus = Math.max(1, Math.round(xp * (0.25 + bon.deadlineXpPct / 100))); // + Paladin / Demonkin
       xp += bonus;
       setTimeout(() => floatText('⏱ Beat the clock!', x, y - 30, 'gold'), 350);
     }
   }
 
+  // Combo: quests finished within 10 minutes of each other earn bonus XP (play.js)
+  const combo = comboStep();
+  if (combo > 1) {
+    xp += Math.max(1, Math.round(xp * comboBonus(combo)));
+    setTimeout(() => { floatText(`COMBO ×${combo}!`, x - 30, y - 60, 'combo'); playComboSound(combo); }, 500);
+  }
+  // Gear, skills and class ability bonuses to XP
+  const xpPct = bon.xpPct + (repeatOf(q) ? bon.dailyXpPct : 0) + bon.statXp[q.stat]
+    + (q.difficulty === 'hard' || q.difficulty === 'deadly' ? bon.hardXpPct : 0) // gear, skills, class passive, race trait
+    + (q.difficulty === 'deadly' ? bon.deadlyXpPct : 0) + (new Date().getHours() < 9 ? bon.earlyXpPct : 0); // weekly omen
+  xp = Math.round(xp * (1 + xpPct / 100) * (buff?.xp || 1));
+  if (buff) setTimeout(() => floatText(`${ABILITIES[buff.cls].icon} ${ABILITIES[buff.cls].name}!`, x - 40, y - 90, 'ability'), 650);
+  // Loot chest drop (play.js)
+  const chest = dropChest(q, crit ? 20 : roll, { bonus: bon.chestPts / 100, force: !!buff?.chest });
+  if (chest) {
+    setTimeout(() => {
+      floatText(`🎁 ${CHEST_TIERS[chest.rarity].label} chest!`, x - 20, y + 40, `chest-${chest.rarity}`);
+      toast(`🎁 A ${CHEST_TIERS[chest.rarity].label} chest dropped! Open it at the top of your quests.`);
+    }, 750);
+  }
+
   q.done = true;
   q.doneDay = dayKey();
-  q.earned = { xp, gold, roll }; // kept so an accidental check can be undone
+  const world = worldOnQuestDone(q, x, y); // monster hit, dungeon floor, pet snack (world.js)
+  const raid = typeof raidAddDmg === 'function' ? raidAddDmg(raidDamageFor(q, crit)) : 0; // party raid (social.js)
+  q.earned = { xp, gold, roll, crit: crit || undefined, buff: buff ? buff.cls : undefined, chest: chest ? chest.id : undefined, monster: world.monster || undefined, food: world.food, pet: world.pet || undefined, raid: raid || undefined }; // kept so an accidental check can be undone
   c.questsDone += 1;
   if (q.difficulty === 'deadly') c.deadlyDone += 1;
-  if (roll === 20) c.crits += 1;
+  if (crit) c.crits += 1;
   if (roll === 1) c.fumbles += 1;
   if (new Date().getHours() < 4) c.nightOwl = true;
   bumpStreak();
 
-  floatText(`+${xp} XP`, x, y, roll === 20 ? 'crit' : '');
+  floatText(`+${xp} XP`, x, y, crit ? 'crit' : '');
   setTimeout(() => floatText(`+${gold} 🪙`, x + 40, y + 10, 'gold'), 180);
 
   grantRewards({ xp, gold, stat: q.stat });
   checkAchievements();
   save(); render();
+  renderCombo(combo > 1);
   bumpChip('#hud-gold');
 }
 
@@ -613,11 +731,15 @@ function uncompleteQuest(id) {
   const c = state.counters;
   c.questsDone = Math.max(0, c.questsDone - 1);
   if (q.difficulty === 'deadly') c.deadlyDone = Math.max(0, c.deadlyDone - 1);
-  if (e.roll === 20) c.crits = Math.max(0, c.crits - 1);
+  if (e.crit || e.roll === 20) c.crits = Math.max(0, c.crits - 1);
+  if (e.buff) giveBackBuff(e.buff); // the class ability use comes back
   if (e.roll === 1) c.fumbles = Math.max(0, c.fumbles - 1);
   if (q.due && !q.daily) {
     if (q.onTime) c.onTime = Math.max(0, c.onTime - 1); else c.late = Math.max(0, c.late - 1);
   }
+  if (e.chest) state.chests = state.chests.filter((ch) => ch.id !== e.chest); // unopened chest goes back too
+  worldOnQuestUndone(e); // monster hit and pet snack too
+  if (e.raid && typeof raidAddDmg === 'function') raidAddDmg(-e.raid);
   q.done = false;
   q.onTime = false;
   delete q.doneDay; delete q.earned; delete q.cleared;
@@ -630,6 +752,7 @@ function takeBackRewards(xp, gold, stat) {
   const h = state.hero;
   h.gold = Math.max(0, h.gold - gold);
   state.counters.totalXp = Math.max(0, state.counters.totalXp - xp);
+  if (xp > 0 && typeof leagueAddXp === 'function') leagueAddXp(-xp);
   if (stat && state.stats[stat] > 0) state.stats[stat] -= 1;
   h.xp -= xp;
   while (h.xp < 0 && h.level > 1) {
@@ -807,7 +930,9 @@ function sanitizeSave(raw) {
     id: fixId(q.id), title: str(q.title, 80), stat: q.stat, difficulty: q.difficulty,
     daily: !!q.daily, repeat: q.daily && REPEATS[q.repeat] ? q.repeat : undefined, done: !!q.done, doneDay: q.doneDay ? str(q.doneDay, 10) : undefined, cleared: q.cleared ? true : undefined,
     due: q.due ? num(q.due, null) : null, onTime: q.onTime === true, createdAt: num(q.createdAt, Date.now()),
-    earned: q.done && q.earned ? { xp: Math.max(0, num(q.earned.xp)), gold: Math.max(0, num(q.earned.gold)), roll: num(q.earned.roll) } : undefined,
+    earned: q.done && q.earned ? { xp: Math.max(0, num(q.earned.xp)), gold: Math.max(0, num(q.earned.gold)), roll: num(q.earned.roll), chest: q.earned.chest && SAFE_ID.test(q.earned.chest) ? q.earned.chest : undefined,
+      monster: q.earned.monster && SAFE_ID.test(q.earned.monster) ? q.earned.monster : undefined, food: Math.max(0, Math.floor(num(q.earned.food))) || undefined,
+      pet: itemById(q.earned.pet)?.slot === 'pet' ? q.earned.pet : undefined, raid: Math.max(0, Math.floor(num(q.earned.raid))) || undefined, crit: q.earned.crit ? true : undefined, buff: CLASSES.includes(q.earned.buff) ? q.earned.buff : undefined } : undefined,
   }));
   s.goals = list(s.goals).filter((g) => g && STATS[g.stat]).map((g) => {
     const target = Math.max(1, Math.floor(num(g.target, 1)));
@@ -843,6 +968,45 @@ function sanitizeSave(raw) {
     createdAt: num(b.createdAt, Date.now()), defeatedAt: num(b.defeatedAt, undefined), taunt: str(b.taunt, 200),
     steps: b.steps.slice(0, 40).map((st) => ({ id: fixId(st?.id), text: str(st?.text, 80), done: !!st?.done, rewarded: !!st?.rewarded })),
   } : null;
+
+  const CH = ['common', 'rare', 'epic', 'legendary'];
+  s.chests = list(s.chests).filter((ch) => ch && CH.includes(ch.rarity)).slice(0, 200)
+    .map((ch) => ({ id: fixId(ch.id), rarity: ch.rarity, at: num(ch.at, Date.now()) }));
+  s.combo = { n: Math.max(0, Math.floor(num(s.combo?.n))), last: Math.max(0, num(s.combo?.last)) };
+  const mo = s.monster;
+  s.monster = mo && typeof mo.key === 'string' && SAFE_ID.test(mo.key) ? {
+    id: fixId(mo.id), key: mo.key, need: Math.min(3, Math.max(1, Math.floor(num(mo.need, 1)))),
+    progress: Math.max(0, Math.floor(num(mo.progress))), spawnedAt: num(mo.spawnedAt, Date.now()), expires: num(mo.expires, 0),
+  } : null;
+  s.monsterDay = typeof s.monsterDay === 'string' ? str(s.monsterDay, 10) : null;
+  s.dungeon = { floor: Math.max(0, Math.floor(num(s.dungeon?.floor))), lastDay: typeof s.dungeon?.lastDay === 'string' ? str(s.dungeon.lastDay, 10) : null };
+  s.companion = { name: str(s.companion?.name || 'Gloomling', 20) || 'Gloomling', food: Math.max(0, Math.floor(num(s.companion?.food))),
+    lastFed: Math.max(0, num(s.companion?.lastFed)), grown: Math.min(3, Math.max(0, Math.floor(num(s.companion?.grown)))) };
+  s.skills = Object.fromEntries(Object.keys(STATS).map((k) => [k, Math.min(3, Math.max(0, Math.floor(num(s.skills?.[k]))))]));
+  const bf = s.ability?.buff;
+  s.ability = { day: typeof s.ability?.day === 'string' ? str(s.ability.day, 10) : null,
+    buff: bf && CLASSES.includes(bf.cls) ? { cls: bf.cls, uses: Math.min(3, Math.max(1, Math.floor(num(bf.uses, 1)))),
+      xp: Math.min(2, Math.max(0, num(bf.xp))) || undefined, gold: Math.min(2, Math.max(0, num(bf.gold))) || undefined,
+      chest: bf.chest ? true : undefined, crit: bf.crit ? true : undefined, adv: bf.adv ? true : undefined } : null };
+  s.streakShield = !!s.streakShield;
+  const fo = s.focus;
+  s.focus = fo && [15, 25, 45].includes(fo.mins) && num(fo.end) > 0 ? {
+    start: num(fo.start), end: num(fo.end), mins: fo.mins, questId: fo.questId && SAFE_ID.test(fo.questId) ? fo.questId : null,
+    finds: list(fo.finds).slice(0, 9).map((x) => ({ at: Math.max(0, num(x.at)), icon: str(x.icon, 4), what: str(x.what, 60), gold: Math.min(10, Math.max(0, Math.floor(num(x.gold)))) })),
+  } : null;
+  s.seenWeekMod = typeof s.seenWeekMod === 'string' ? str(s.seenWeekMod, 10) : null;
+  const wkStr = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const tierOf = (v) => Math.min(5, Math.max(0, Math.floor(num(v))));
+  const lg = s.league || {}, pend = lg.pending, last = lg.last;
+  s.league = { week: wkStr(lg.week), xp: Math.max(0, Math.floor(num(lg.xp))), tier: tierOf(lg.tier), best: tierOf(lg.best),
+    pending: pend && wkStr(pend.week) ? { week: pend.week, xp: Math.max(0, Math.floor(num(pend.xp))), tier: tierOf(pend.tier) } : null,
+    last: last && wkStr(last.week) ? { week: last.week, rank: last.rank ? Math.max(1, Math.floor(num(last.rank))) : null, xp: Math.max(0, Math.floor(num(last.xp))),
+      move: ['up', 'down', 'stay'].includes(last.move) ? last.move : 'stay', from: tierOf(last.from) } : null };
+  const rd = s.raid || {};
+  s.raid = { code: typeof rd.code === 'string' && /^[A-Z2-9]{6}$/.test(rd.code) ? rd.code : null, week: wkStr(rd.week),
+    dmg: Math.max(0, Math.floor(num(rd.dmg))), claimed: wkStr(rd.claimed) };
+  s.petGrowth = Object.fromEntries(Object.entries(s.petGrowth && typeof s.petGrowth === 'object' ? s.petGrowth : {})
+    .filter(([id]) => itemById(id)?.slot === 'pet').map(([id, f]) => [id, Math.max(0, Math.floor(num(f)))]));
 
   const c = s.counters;
   s.counters = Object.fromEntries(Object.keys(freshState().counters).map((k) => [k, Math.max(0, num(c[k]))]));
@@ -932,18 +1096,22 @@ function importSave(text) {
 let shopFilter = 'all';
 let shopPreview = null; // item id being "tried on"
 
+// skills.js loads after this file: fall back to the plain values until it has
+const shopPrice = (item) => (typeof priceOf === 'function' ? priceOf(item) : item.price);
+const itemText = (item) => (typeof itemStatsText === 'function' ? itemStatsText(item) : `⚡ +${item.power}% gold`);
+
 function canBuy(item) {
   if (state.inventory.includes(item.id)) return { ok: false, why: 'owned' };
   if (item.bossOnly) return { ok: false, why: 'boss' }; // relics only drop from bosses
   if (state.hero.level < RARITY[item.rarity].level) return { ok: false, why: 'level' };
-  if (state.hero.gold < item.price) return { ok: false, why: 'gold' };
+  if (state.hero.gold < shopPrice(item)) return { ok: false, why: 'gold' };
   return { ok: true };
 }
 
 function buyItem(id) {
   const item = itemById(id);
   if (!item || !canBuy(item).ok) return;
-  state.hero.gold -= item.price;
+  state.hero.gold -= shopPrice(item);
   state.inventory.push(id);
   state.equip[item.slot] = id; // auto-equip new toys
   state.counters.purchases += 1;
@@ -952,7 +1120,7 @@ function buyItem(id) {
   queuePopup({
     kind: 'item', tier: RARITY[item.rarity].tier,
     banner: 'ITEM ACQUIRED!', iconHtml: avatarSVG(state.avatar, state.equip),
-    name: item.name, desc: `${RARITY[item.rarity].label} ${SLOTS[item.slot].label} · ⚡ +${item.power}% gold`,
+    name: item.name, desc: `${RARITY[item.rarity].label} ${SLOTS[item.slot].label} · ${itemText(item)}`,
     quip: item.desc, reward: `Equipped! Gear Score: ${gearScore()}`, button: 'Looking good',
   });
   checkAchievements();
@@ -1038,6 +1206,10 @@ function render() {
   renderShop();
   renderTrophies();
   renderSettings();
+  if (typeof renderChestTray === 'function') renderChestTray();
+  if (typeof renderWorld === 'function') renderWorld();
+  if (typeof renderSkills === 'function') renderSkills();
+  if (typeof renderFocusWorld === 'function') renderFocusWorld();
 }
 
 function renderHUD() {
@@ -1224,8 +1396,8 @@ function renderShop() {
     else if (owned)              btn = `<button class="btn shop-btn" data-action="toggle-equip" data-id="${item.id}">Equip</button>`;
     else if (check.why === 'boss')  btn = `<button class="btn shop-btn relic-lock" disabled>💀 Boss drop only</button>`;
     else if (check.why === 'level') btn = `<button class="btn shop-btn" disabled>🔒 Level ${rar.level}</button>`;
-    else if (check.why === 'gold')  btn = `<button class="btn shop-btn" disabled>🪙 ${item.price}</button>`;
-    else                         btn = `<button class="btn btn-gold shop-btn" data-action="buy" data-id="${item.id}">Buy 🪙 ${item.price}</button>`;
+    else if (check.why === 'gold')  btn = `<button class="btn shop-btn" disabled>🪙 ${shopPrice(item)}</button>`;
+    else                         btn = `<button class="btn btn-gold shop-btn" data-action="buy" data-id="${item.id}">Buy 🪙 ${shopPrice(item)}</button>`;
     return `
       <div class="shop-item ${shopPreview === item.id ? 'previewing' : ''}" data-rarity="${item.rarity}"
         style="--rarity:${rar.color}" data-action="shop-preview" data-id="${item.id}">
@@ -1233,7 +1405,8 @@ function renderShop() {
         <div class="shop-name">${item.name}</div>
         <div class="shop-rarity">${rar.label} ${SLOTS[item.slot].label}</div>
         <div class="shop-desc">${item.desc}</div>
-        <div class="shop-power">⚡ +${item.power}% gold</div>
+        <div class="shop-power">${itemText(item)}</div>
+        ${item.slot === 'pet' ? '<div class="shop-egg">🥚 Hatches from an egg and grows as you quest</div>' : ''}
         ${btn}
       </div>`;
   }).join('');
@@ -1323,7 +1496,8 @@ const TIER_COLORS = {
 
 function showNextPopup() {
   // A boss cutscene is playing: wait politely, then try again
-  if (cinematicActive) { setTimeout(showNextPopup, 250); return; }
+  // (also while a loot chest is being opened)
+  if (cinematicActive || !$('#chest-screen')?.hidden) { setTimeout(showNextPopup, 250); return; }
   const p = popupQueue.shift();
   const el = $('#popup');
   if (!p) { popupBusy = false; return; }

@@ -120,12 +120,14 @@ async function onAuthChanged(user) {
   CLOUD.status = user ? 'Syncing…' : '';
   renderAccount();
   if (typeof LB !== 'undefined') { LB.cache = {}; LB.lastCard = ''; } // leaderboard belongs to the old user
+  if (typeof watchParty === 'function') watchParty(); // stop listening to the old user's party (social.js)
   if (!user) return;
   await cloudInitialSync();
   if (CLOUD.user !== user) return; // signed out meanwhile
   CLOUD.synced = true;
   renderAccount();
   if (typeof publishCard === 'function') publishCard(); // make sure this hero is on the leaderboard
+  if (typeof onSocialSignIn === 'function') onSocialSignIn(); // league + party raid (social.js)
   CLOUD.unsub = userDoc().onSnapshot(onRemoteChange, (err) => {
     console.warn('Live sync stopped', err);
     CLOUD.status = 'Live sync paused. Tap Sync now.';

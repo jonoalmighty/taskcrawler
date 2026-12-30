@@ -411,3 +411,35 @@ function bossArtSVG(key, stage = 0, opts = {}) {
   return `<svg class="boss-art ${stage >= 2 ? 'wobble' : ''} ${opts.cls || ''}" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" role="img">
     <ellipse cx="80" cy="152" rx="58" ry="7" fill="#000" opacity=".4"/>${body}</svg>`;
 }
+
+/* ==========================================================
+   PIXEL SPRITES for raid bosses and Descent mini-bosses
+   (bosses/raid/*.png, bosses/mini/*.png, drawn by tools/make-sprites.js).
+   Same damage stages as the weekly bosses: cracks and smoke at
+   stage 1, sparks and a wobble at stage 2.
+   ========================================================== */
+const RAID_BOSSES = [
+  { key: 'tax_titan',         name: 'The Tax Titan',         icon: '🧾', line: 'Every receipt you ever lost, fused into stone.' },
+  { key: 'dread_alarm',       name: 'The Dread Alarm',       icon: '⏰', line: 'It has never once been snoozed. It never will be.' },
+  { key: 'dish_colossus',     name: 'The Dishpile Colossus', icon: '🍽️', line: 'Built from every "I\'ll soak it overnight".' },
+  { key: 'endless_meeting',   name: 'The Endless Meeting',   icon: '📊', line: 'This could have been an email. It chose violence.' },
+  { key: 'laundry_leviathan', name: 'The Laundry Leviathan', icon: '🧦', line: 'It rose from the bottom of the hamper.' },
+  { key: 'overdue_dragon',    name: 'The Overdue Dragon',    icon: '🐲', line: 'It hoards library books. The fines are astronomical.' },
+];
+const MINI_BOSSES = [ // one per Descent zone, in zone order
+  { key: 'mop_knight',     name: 'The Mop Knight' },
+  { key: 'mushroom_clerk', name: 'The Mushroom Clerk' },
+  { key: 'sock_mummy',     name: 'The Sock Mummy' },
+  { key: 'spam_serpent',   name: 'The Spam Serpent' },
+  { key: 'box_mimic',      name: 'The Box Mimic' },
+  { key: 'snooze_yeti',    name: 'The Snooze Yeti' },
+  { key: 'tome_golem',     name: 'The Tome Golem' },
+  { key: 'void_kraken',    name: 'The Void Kraken' },
+];
+function spriteSVG(src, stage = 0, cls = '') {
+  return `<svg class="boss-art ${stage >= 2 ? 'wobble' : ''} ${cls}" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" role="img">
+    <ellipse cx="80" cy="152" rx="58" ry="7" fill="#000" opacity=".4"/>
+    <image href="${src}" x="0" y="0" width="160" height="160" style="image-rendering:pixelated"/>${damageOverlay(GENERIC_DMG, stage)}</svg>`;
+}
+const raidArtSVG = (key, stage = 0) => spriteSVG(`bosses/raid/${key}.png`, stage);
+const miniArtSVG = (key, stage = 0, cls = '') => spriteSVG(`bosses/mini/${key}.png`, stage, cls);

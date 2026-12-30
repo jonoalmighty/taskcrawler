@@ -1,14 +1,14 @@
 {
- "version": "0.415",
- "build": "02e83a6e94f593bc",
- "builtAt": 1798655831094,
+ "version": "0.5",
+ "build": "a8971c8bd054e0f1",
+ "builtAt": 1798663217436,
  "minNative": 3,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 82989,
-   "sha256": "1b691e7167b231671e1891e19986469cc1a12819a6da8ffee9e48d321688642c"
+   "size": 94579,
+   "sha256": "e9172f449fb22ad17069a95bc30c0adc8a0148436040c268a51a88e8c2a2408e"
   },
   {
    "path": "avatar/README.md",
@@ -807,13 +807,13 @@
   },
   {
    "path": "avatar.js",
-   "size": 39898,
-   "sha256": "a1d6241bbe51573a06f173b6136610f7792a2d86027342c74e9e28b0f06da48e"
+   "size": 42052,
+   "sha256": "fbb6d3c3586b89b0c6a2bf06e613d2b52545613e4ae0d72f88ef3e784f0994d6"
   },
   {
    "path": "boss-art.js",
-   "size": 31642,
-   "sha256": "420ca7272c0a096a58894f36b8367c5ad44e1381f2821a5773d56ba41c1efd06"
+   "size": 34358,
+   "sha256": "c8a2f586afe5766a852190f90f2365373e1f8cfb01bfddf02202b03d9df89499"
   },
   {
    "path": "bosses/README.md",
@@ -931,6 +931,76 @@
    "sha256": "34c8cb43d930068cb6ec4af81f08a5bd6e227f03f4478d2049848865b58d7f74"
   },
   {
+   "path": "bosses/mini/box_mimic.png",
+   "size": 10102,
+   "sha256": "0c6f6c7b4832728daf5dd9efb81da8787680eeb6388e65edc6797164f95cd72a"
+  },
+  {
+   "path": "bosses/mini/mop_knight.png",
+   "size": 6668,
+   "sha256": "b1483c1aee3f8f60dda9e5ae7e667edbbbc69f4e45fc14474c325c5edf56c536"
+  },
+  {
+   "path": "bosses/mini/mushroom_clerk.png",
+   "size": 6074,
+   "sha256": "15ede0633fab2578c8ca8f38ebabe3b7c46e6e5d016e1f2b8bd23c172f9d0a4c"
+  },
+  {
+   "path": "bosses/mini/snooze_yeti.png",
+   "size": 8874,
+   "sha256": "a6cae32b1985ede8c73c2f21027084366ee5af0935780e77921cb1a6ef827f96"
+  },
+  {
+   "path": "bosses/mini/sock_mummy.png",
+   "size": 6277,
+   "sha256": "8651d443ba205f04e2034083144ea46511addf1ba7ee964936b9c1d978e60db5"
+  },
+  {
+   "path": "bosses/mini/spam_serpent.png",
+   "size": 5460,
+   "sha256": "d1e07ecdd9a86f549e866a875cd7df4ba6484fb10e4ba5b9bfa00fde2d7abc81"
+  },
+  {
+   "path": "bosses/mini/tome_golem.png",
+   "size": 6992,
+   "sha256": "d718211e728ca1ce2a3155c04a82f599b8c93e4c74936d2aa766efeb035e52a7"
+  },
+  {
+   "path": "bosses/mini/void_kraken.png",
+   "size": 7621,
+   "sha256": "c9ae4902a835f40dc83d5412cb107c249c16d7755ae3f824ab43e8393e0fa97f"
+  },
+  {
+   "path": "bosses/raid/dish_colossus.png",
+   "size": 7729,
+   "sha256": "984d236d2b5c3fdee07e0b80083f1e0c9326f3cba9fbe16268ddbe3389c9e422"
+  },
+  {
+   "path": "bosses/raid/dread_alarm.png",
+   "size": 7322,
+   "sha256": "e0dce2549e2e2cf54eb5d6577f974ce770056d3b55b37a01257207ae2565d375"
+  },
+  {
+   "path": "bosses/raid/endless_meeting.png",
+   "size": 7310,
+   "sha256": "d296d99203ff2ec23287c9f5b0d65196dfa1d047a45e7dc9171871c992b54307"
+  },
+  {
+   "path": "bosses/raid/laundry_leviathan.png",
+   "size": 6712,
+   "sha256": "902fa3af9a44a50aacf15cef9da2eb1e51cf2d86a4b579dcb8a738262751905d"
+  },
+  {
+   "path": "bosses/raid/overdue_dragon.png",
+   "size": 9153,
+   "sha256": "84c9e27c5b30ec47a642cfe079b78bc62183c10db0914750974ace8722261776"
+  },
+  {
+   "path": "bosses/raid/tax_titan.png",
+   "size": 8880,
+   "sha256": "c791a38b599746768860042636fb42c0b22974386b854d39caefc9676bdf42c6"
+  },
+  {
    "path": "bosses/wyrm-0.png",
    "size": 12573,
    "sha256": "3f19143a0098e3e7c979b72163406717b79c1f7aa4d1af257be1d2427468ff94"
@@ -947,13 +1017,13 @@
   },
   {
    "path": "bosses.js",
-   "size": 19526,
-   "sha256": "3d8c6b0ada1013266aecff1a10a17ac0793c71f7b5a2e63f87d13a01d920b91f"
+   "size": 19752,
+   "sha256": "eb7b9f82e48b483228ae00cab099641a7a98914e93a367d33bea5a3b93d819a9"
   },
   {
    "path": "cloud.js",
-   "size": 23118,
-   "sha256": "2286d8eefa54f2a239b5580256abfe45c2638728fdab0a9990fc87162220e556"
+   "size": 23325,
+   "sha256": "429be36ea9a5647e1c4b93d5268c91d49062717d36bd9a294a1b63d6757fc03d"
   },
   {
    "path": "firebase-config.js",
@@ -961,9 +1031,14 @@
    "sha256": "8d305eb3db9d9d9211f6fbe68507a37eaf935ff7aee29ae4584bed292043241e"
   },
   {
+   "path": "focus.js",
+   "size": 12964,
+   "sha256": "d3ed4a9cffb19401737fd8881c8ac2b569b00ba50e86380605019eccbcfc6aba"
+  },
+  {
    "path": "gate.js",
-   "size": 8065,
-   "sha256": "a80a364fd4f3536f4225d88baeca4102c9d842cf6cf9200fda6dad5de61dcb47"
+   "size": 8284,
+   "sha256": "76454dd839ccc2b7aa6dc7538bcead36528d615732ab166b3e65a896ca084608"
   },
   {
    "path": "gear-pack.js",
@@ -987,13 +1062,13 @@
   },
   {
    "path": "index.html",
-   "size": 28549,
-   "sha256": "47f8938a42213a3aced30552aef238cf038e6c2475b2f7438abe5582f0aeacae"
+   "size": 33995,
+   "sha256": "d7fbd343f26320c5756378c8c8fb2aaf84ab11cfb6a8fce1b50aead6570f6b56"
   },
   {
    "path": "leaderboard.js",
-   "size": 7895,
-   "sha256": "a7476a55a3b51cee3287f9cfc8012ef0b3a9d4e228681bef5f8e699e01bf912f"
+   "size": 8044,
+   "sha256": "d9f867d3e577ddd3d05bcd09d7151309cbfa8a5758db63dd2b863387f0900622"
   },
   {
    "path": "manifest.json",
@@ -1001,9 +1076,24 @@
    "sha256": "2add56792512064e1957de629071d1ab8d7dca98e2e700709cd277e9469ee48c"
   },
   {
+   "path": "play.js",
+   "size": 14202,
+   "sha256": "120454af078fa377a4d1c1cadbbbec31f20368181af6f889eecc43def7ba3a23"
+  },
+  {
    "path": "reminders.js",
-   "size": 20245,
-   "sha256": "14da381b3c90de1c7f8bebc1b7557cdbfaa5db45da8da618a9a3c904479b83ed"
+   "size": 20291,
+   "sha256": "ba57d6ebfc3780cd9007e066d5db9c559d33356ed62b9ae93fc72eecbd15611b"
+  },
+  {
+   "path": "skills.js",
+   "size": 19381,
+   "sha256": "8ea6e5fe454ca9a298bdb4b1a9a61c86f244e697af2e9f640f8b3f1fb45e84a9"
+  },
+  {
+   "path": "social.js",
+   "size": 22506,
+   "sha256": "d264d9f079051d3a24f278dafd5bf0f45e9b671c887288af89fa6301db8c34ee"
   },
   {
    "path": "sounds/dungeon_alert.mp3",
@@ -1012,13 +1102,13 @@
   },
   {
    "path": "style.css",
-   "size": 58429,
-   "sha256": "3f38eae69234f8678435da5e8a57349ea137b1155db37afbdc25e5a48be6612c"
+   "size": 80805,
+   "sha256": "86ff23cad9bed85abe1748c17d027e5cb1b87d75e39bc8d76dafde01c8f07bc9"
   },
   {
    "path": "sw.js",
-   "size": 2041,
-   "sha256": "9d77ecce067aa17902f7531508a50245b804b4333573e61bf57a0d30e36b82e0"
+   "size": 2589,
+   "sha256": "a336df9370aed634f6785ed0e4b97b384705ac9184901dec417865a77f2fd461"
   },
   {
    "path": "updater.js",
@@ -1047,8 +1137,13 @@
   },
   {
    "path": "wordfilter.js",
-   "size": 3429,
-   "sha256": "fbf8e55c3cdd509cd1383d71c563437d75286a77b7661a697e6122136d79b7ac"
+   "size": 3524,
+   "sha256": "dddef408eb5c9ca8745f26179f532ae3ea47a121a22fde447fd7cc8b0d3b63e5"
+  },
+  {
+   "path": "world.js",
+   "size": 21339,
+   "sha256": "1e67ee2d4e68891b160f233ca2e0e709d2b2828fc897ff53b87a33789d9c31e1"
   }
  ]
 }

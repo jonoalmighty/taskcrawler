@@ -317,15 +317,45 @@ const customBodyOn = (opts = {}) =>
 // Where each slot is attached on the body
 const ANCHORS = { weapon: [144, 172], offhand: [56, 172], pet: [190, 222] };
 const anchor = (svg, x, y) => `<g transform="translate(${x} ${y})">${svg}</g>`;
-function placeItem(item) {
+
+/* Pets hatch from eggs and grow (world.js feeds them). Each pet you own
+   keeps its own growth in state.petGrowth: { itemId: snacks }. */
+const PET_STAGE_AT = [0, 10, 40, 120];               // snacks for egg, hatchling, young, grown
+const PET_STAGE_SCALE = [0, 0.55, 0.8, 1];
+function petStageOf(id) {
+  const food = (typeof state !== 'undefined' && state.petGrowth && state.petGrowth[id]) || 0;
+  return PET_STAGE_AT.reduce((s, at, i) => (food >= at ? i : s), 0);
+}
+// An egg in the pet's own color (drawn at its feet, like the pet)
+function petEggSVG(item) {
+  const m = /fill="(#[0-9a-fA-F]{3,6})"/.exec(item.svg || '');
+  const spot = m ? m[1] : '#9e9e9e';
+  const food = (typeof state !== 'undefined' && state.petGrowth && state.petGrowth[item.id]) || 0;
+  return `<g class="pet-egg"><ellipse cx="0" cy="-13" rx="11" ry="14" fill="#efe6d2" stroke="#3a2f22" stroke-width="1.8"/>
+    <circle cx="-4" cy="-18" r="3" fill="${spot}"/><circle cx="4" cy="-10" r="3.6" fill="${spot}"/><circle cx="-3" cy="-6" r="2.2" fill="${spot}"/>
+    ${food >= 6 ? '<path d="M-6 -22 L-2 -18 L-5 -15 L0 -12" stroke="#3a2f22" stroke-width="1.3" fill="none"/>' : ''}</g>`;
+}
+// Bits of shell around a fresh hatchling
+const PET_SHELL = `<path d="M-12 0 L-12 -6 L-8 -3 L-4 -8 L0 -3 L4 -8 L8 -3 L12 -6 L12 0Z" fill="#efe6d2" stroke="#3a2f22" stroke-width="1.4"/>`;
+
+// stage: 0 egg … 3 grown. Leave it out to use this pet's own growth.
+function placeItem(item, stage) {
+  const isPet = item.slot === 'pet';
+  if (isPet && stage === undefined) stage = petStageOf(item.id);
   const customUrl = CUSTOM_AVATAR.items[item.id];
+  const a = ANCHORS[item.slot];
+  if (isPet && stage === 0) return anchor(petEggSVG(item), a[0], a[1]);
   if (customUrl) {
     // Your drawing is already full-size and in position: no moving needed
-    return item.slot === 'pet' ? `<g class="pet-bob">${layerImage(customUrl)}</g>` : layerImage(customUrl);
+    if (!isPet) return layerImage(customUrl);
+    const s = PET_STAGE_SCALE[stage];
+    const img = s < 1 ? `<g transform="translate(${a[0]} ${a[1]}) scale(${s}) translate(${-a[0]} ${-a[1]})">${layerImage(customUrl)}</g>` : layerImage(customUrl);
+    return `<g class="pet-bob">${img}</g>${stage === 1 ? anchor(PET_SHELL, a[0], a[1]) : ''}`;
   }
-  const a = ANCHORS[item.slot];
-  const svg = item.slot === 'pet' ? `<g class="pet-bob">${item.svg}</g>` : item.svg;
-  return a ? anchor(svg, a[0], a[1]) : svg;
+  if (!isPet) return a ? anchor(item.svg, a[0], a[1]) : item.svg;
+  const s = PET_STAGE_SCALE[stage];
+  const body = s < 1 ? `<g transform="scale(${s})">${item.svg}</g>` : item.svg;
+  return anchor(`<g class="pet-bob">${body}</g>${stage === 1 ? PET_SHELL : ''}`, a[0], a[1]);
 }
 
 /* ---------- Hair ---------- */
@@ -579,7 +609,8 @@ const MANNEQUIN = `<g opacity=".14" fill="#fff">
   <circle cx="100" cy="78" r="44"/><rect x="66" y="112" width="68" height="62" rx="18"/>
   <rect x="46" y="118" width="20" height="52" rx="10"/><rect x="134" y="118" width="20" height="52" rx="10"/>
   <rect x="78" y="166" width="18" height="50" rx="6"/><rect x="104" y="166" width="18" height="50" rx="6"/></g>`;
-function itemPreviewSVG(item) {
+function itemPreviewSVG(item, opts = {}) {
   const ghost = ['head', 'body', 'back'].includes(item.slot) ? MANNEQUIN : '';
-  return `<svg class="item-art" viewBox="${ITEM_VIEWS[item.slot]}" xmlns="http://www.w3.org/2000/svg">${ghost}${placeItem(item)}</svg>`;
+  // shop cards show a pet fully grown, so you can see what your egg becomes
+  return `<svg class="item-art" viewBox="${ITEM_VIEWS[item.slot]}" xmlns="http://www.w3.org/2000/svg">${ghost}${placeItem(item, item.slot === 'pet' ? (opts.stage ?? 3) : undefined)}</svg>`;
 }

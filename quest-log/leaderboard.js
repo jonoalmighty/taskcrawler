@@ -149,7 +149,9 @@ function showTrophySeg(seg) {
   $$('#trophy-seg button').forEach((b) => b.classList.toggle('sel', b.dataset.seg === seg));
   $('#my-trophies').hidden = seg !== 'mine';
   $('#leaderboard').hidden = seg !== 'board';
+  if ($('#league')) $('#league').hidden = seg !== 'league';
   if (seg === 'board') { publishCard(); loadBoard(); }
+  if (seg === 'league' && typeof loadLeague === 'function') loadLeague(); // social.js
 }
 
 function renderLeaderboardSetting() {

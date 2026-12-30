@@ -17,7 +17,7 @@
    Only a brand-new player needs internet, to sign in the first time.
    ========================================================== */
 
-// Original flavor text for each class (classes are just for show)
+// Original flavor text for each class (passives and abilities live in skills.js)
 const CLASS_INFO = {
   Fighter:   { icon: '⚔️', line: 'Hits problems until they stop being problems.' },
   Wizard:    { icon: '🔮', line: 'Plans everything. Keeps lists of lists.' },
@@ -93,7 +93,8 @@ function setupCreate() {
 function renderRaceGrid() {
   $('#create-races').innerHTML = Object.entries(RACES).map(([key, r]) => `
     <button type="button" class="class-card ${key === gateRace ? 'picked' : ''}" data-action="create-race" data-race="${key}" aria-pressed="${key === gateRace}">
-      <span class="class-icon">${r.icon}</span><b>${r.label}</b><small>${r.line}</small></button>`).join('');
+      <span class="class-icon">${r.icon}</span><b>${r.label}</b><small>${r.line}</small>
+      ${RACE_TRAITS[key] ? `<small class="card-perk">✨ ${RACE_TRAITS[key].name}: ${RACE_TRAITS[key].desc}</small>` : ''}</button>`).join('');
 }
 
 function pickRace(key) {
@@ -111,7 +112,9 @@ function renderClassGrid() {
   $('#create-classes').innerHTML = CLASSES.map((c) => {
     const info = CLASS_INFO[c] || { icon: '⚔️', line: '' };
     return `<button type="button" class="class-card ${c === gateClass ? 'picked' : ''}" data-action="create-class" data-cls="${c}" aria-pressed="${c === gateClass}">
-      <span class="class-icon">${info.icon}</span><b>${c}</b><small>${info.line}</small></button>`;
+      <span class="class-icon">${info.icon}</span><b>${c}</b><small>${info.line}</small>
+      ${CLASS_PASSIVES[c] ? `<small class="card-perk">⭐ ${CLASS_PASSIVES[c].name}: ${CLASS_PASSIVES[c].desc}</small>` : ''}
+      ${ABILITIES[c] ? `<small class="card-perk">${ABILITIES[c].icon} ${ABILITIES[c].name}: ${ABILITIES[c].desc}</small>` : ''}</button>`;
   }).join('');
 }
 

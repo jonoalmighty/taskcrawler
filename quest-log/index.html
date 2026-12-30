@@ -66,8 +66,13 @@
       <section id="view-quests" class="view active">
         <h2>Quest Log</h2>
         <p class="subtitle">Your to-dos. Deadlines bring danger. Complete them, roll for loot.</p>
+        <button type="button" id="chest-tray" class="chest-tray" hidden></button>
+        <div class="week-mod"></div>
+        <div id="ability-bar" class="ability-bar"></div>
+        <button type="button" id="focus-open" class="focus-open"></button>
+        <div id="encounter" class="encounter" hidden></div>
         <ul id="quest-list" class="list"></ul>
-        <p class="hint quest-tip" id="quest-tip">Tip: press and hold a quest to edit it. Tap a ticked box to un-check it.</p>
+        <p class="hint quest-tip" id="quest-tip">Tip: swipe a quest right to strike it. Press and hold to edit. Tap a ticked box to un-check it.</p>
         <div id="quest-empty" class="sys-box empty">
           <span class="sys-label">SYSTEM:</span> Your quest log is empty. Either you are a productivity god, or you are hiding from your responsibilities. Tap <b>+</b> to add a quest.
         </div>
@@ -82,7 +87,12 @@
       <section id="view-boss" class="view">
         <h2>Weekly Boss</h2>
         <p class="subtitle" id="boss-week"></p>
+        <div class="week-mod"></div>
         <div id="boss-root"></div>
+        <h3 class="section">Party Raid</h3>
+        <div id="raid" class="panel raid"></div>
+        <h3 class="section">The Descent</h3>
+        <div id="descent" class="panel descent"></div>
       </section>
 
       <!-- ===== GOALS ===== -->
@@ -102,8 +112,11 @@
           <div class="hero-avatar" id="hero-avatar"></div>
           <button class="btn btn-gold" data-action="open-customize">🎨 Customize Look</button>
         </div>
+        <h3 class="section">Companion</h3>
+        <div id="companion" class="panel companion"></div>
         <h3 class="section">Equipment</h3>
         <p class="hint gear-line" id="gear-score-label"></p>
+        <p class="hint bonus-summary" hidden></p>
         <div class="equip-list" id="equip-list"></div>
         <div class="panel" style="margin-top:14px">
           <div class="row name-row">
@@ -115,6 +128,10 @@
         <h3 class="section">Ability Scores</h3>
         <div class="stats" id="stats"></div>
         <p class="hint">Each quest trains the stat you pick for it. Every 3 points of training raises that score by 1.</p>
+        <h3 class="section">Traits</h3>
+        <div id="traits" class="panel traits"></div>
+        <h3 class="section">Skill Tree</h3>
+        <div id="skill-tree" class="panel skill-tree"></div>
         <h3 class="section">Crawl Records</h3>
         <div class="records" id="records"></div>
       </section>
@@ -128,6 +145,7 @@
           <div class="shop-stats">
             <div class="big-gold">🪙 <b id="shop-gold">0</b></div>
             <div class="gear-score">⚡ Gear <b id="shop-gear">0</b></div>
+            <div class="hint bonus-summary" hidden></div>
             <div class="hint" id="shop-preview-label"></div>
           </div>
         </div>
@@ -140,9 +158,11 @@
       <section id="view-trophies" class="view">
         <h2>Trophy Room</h2>
         <div class="seg" id="trophy-seg">
-          <button type="button" class="sel" data-action="trophy-seg" data-seg="mine">🏆 My Trophies</button>
-          <button type="button" data-action="trophy-seg" data-seg="board">🏅 Leaderboard</button>
+          <button type="button" class="sel" data-action="trophy-seg" data-seg="mine">🏆 Mine</button>
+          <button type="button" data-action="trophy-seg" data-seg="board">🏅 Global</button>
+          <button type="button" data-action="trophy-seg" data-seg="league">⚔️ League</button>
         </div>
+        <div id="league" class="league" hidden></div>
         <div id="leaderboard" hidden>
           <div class="lb-head">
             <div class="lb-tabs" id="lb-tabs">
@@ -245,6 +265,31 @@
             <button class="btn" data-action="import-save">📥 Import save</button>
           </div>
           <button class="btn btn-danger" data-action="reset">Reset all progress</button>
+        </div>
+
+        <h3 class="section">Support TaskCrawler</h3>
+        <div class="panel support-panel">
+          <p class="hint save-hint">TaskCrawler is made by one person. If it helps you slay your to-do list, you can toss a coin to the dungeon master.</p>
+          <button type="button" class="btn btn-gold tip-btn" data-action="tip">☕ Tip the Dungeon Master</button>
+          <p class="hint tip-note">Opens Ko-fi, where you can tip any amount by card or PayPal. Tips are a thank-you and don't unlock anything.</p>
+
+          <div class="founder-card" aria-disabled="true">
+            <span class="founder-ribbon">Coming Soon</span>
+            <div class="founder-head">
+              <span class="founder-icon" aria-hidden="true">🏰</span>
+              <div>
+                <div class="founder-title">Founder's Pack</div>
+                <div class="founder-price">$9.99 · one-time</div>
+              </div>
+            </div>
+            <ul class="founder-perks">
+              <li>🏅 Permanent <b>Founder</b> badge on the leaderboard</li>
+              <li>🖼️ Exclusive golden Founder avatar frame</li>
+              <li>🐉 A Founder-only pet</li>
+              <li>📜 Your hero's name in the credits</li>
+            </ul>
+            <button type="button" class="btn founder-btn" disabled>Not available yet</button>
+          </div>
         </div>
 
         <h3 class="section">Help</h3>
@@ -379,6 +424,53 @@
   </dialog>
 
   <!-- ===== Login gate (gate.js): sign in, then create & lock in your hero ===== -->
+  <!-- Combo meter (play.js) -->
+  <div id="combo" class="combo" hidden aria-live="polite">
+    <span class="combo-label">COMBO</span> <b id="combo-n">×2</b> <span id="combo-bonus" class="combo-bonus"></span>
+    <span class="combo-track"><span id="combo-bar" class="combo-bar"></span></span>
+  </div>
+
+  <!-- Loot chest opening screen (play.js) -->
+  <!-- Focus expedition (focus.js) -->
+  <div id="focus-screen" class="focus-screen" role="dialog" aria-modal="true" aria-label="Focus expedition" hidden>
+    <div id="focus-pick" class="focus-pick">
+      <h2>🕯️ Focus Expedition</h2>
+      <p class="hint">Put your phone down and work. Your hero explores while you focus, finding gold every 5 minutes. Finish for XP and loot.</p>
+      <label class="field"><span>What are you working on?</span><select id="focus-quest-pick"></select></label>
+      <div id="focus-lengths" class="focus-lengths"></div>
+      <p class="hint" id="focus-stats"></p>
+      <button type="button" class="btn" data-action="focus-hide">Not now</button>
+    </div>
+    <div id="focus-run" class="focus-run" hidden>
+      <div class="focus-top"><div id="focus-quest" class="focus-quest"></div><div id="focus-depth" class="focus-depth"></div></div>
+      <div class="corridor" aria-hidden="true">
+        <div class="corridor-wall"></div><div class="corridor-floor"></div>
+        <div class="focus-walkers"><div id="focus-pet" class="focus-pet"></div><div id="focus-hero" class="focus-hero"></div></div>
+      </div>
+      <div id="focus-time" class="focus-time">25:00</div>
+      <div class="focus-track"><span id="focus-bar"></span></div>
+      <ul id="focus-log" class="focus-log"></ul>
+      <div class="focus-actions">
+        <button type="button" class="btn" data-action="focus-hide" title="The timer keeps running">Hide</button>
+        <button type="button" class="btn focus-retreat" data-action="focus-retreat">🏃 Retreat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="chest-screen" class="chest-screen" hidden role="dialog" aria-modal="true" aria-labelledby="chest-title">
+    <div class="chest-rays" aria-hidden="true"></div>
+    <div class="chest-inner">
+      <h2 id="chest-title" class="chest-title">Chest</h2>
+      <button type="button" id="chest-box" class="chest-box" aria-label="Tap to open the chest"></button>
+      <p id="chest-hint" class="chest-hint"></p>
+      <div id="chest-reward" class="chest-reward" hidden></div>
+      <div id="chest-actions" class="chest-actions" hidden>
+        <button type="button" id="chest-next" class="btn btn-gold">Open next</button>
+        <button type="button" id="chest-done" class="btn">Collect</button>
+      </div>
+    </div>
+  </div>
+
   <div id="gate" class="gate" hidden>
     <div class="gate-inner">
       <div class="gate-logo">
@@ -504,10 +596,15 @@
   <script src="bosses.js"></script>
   <script src="wordfilter.js"></script>
   <script src="app.js"></script>
+  <script src="play.js"></script>
+  <script src="world.js"></script>
+  <script src="skills.js"></script>
+  <script src="focus.js"></script>
   <script src="reminders.js"></script>
   <script src="updater.js"></script>
   <script src="cloud.js"></script>
   <script src="leaderboard.js"></script>
+  <script src="social.js"></script>
   <script src="gate.js"></script>
 </body>
 </html>

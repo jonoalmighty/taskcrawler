@@ -154,7 +154,10 @@ async function strikeBossStep(stepId) {
   }
 
   step.done = true;
-  if (!step.rewarded) { step.rewarded = true; grantRewards({ xp: 15 }); } // XP only once per step
+  if (!step.rewarded) { // XP (and party-raid damage) only once per step
+    step.rewarded = true; grantRewards({ xp: 15 });
+    if (typeof raidAddDmg === 'function') raidAddDmg(RAID_STEP_DMG);
+  }
   const after = bossHpPct(b);
   b.taunt = after === 0 ? def.defeat : pick(after <= 34 ? BOSS_LOW : BOSS_HURT);
   save();
@@ -202,8 +205,10 @@ function defeatBoss() {
   state.counters.bossesDefeated += 1;
   state.bossHistory.unshift({ key: b.key, title: b.title, week: b.week, status: 'defeated', at: b.defeatedAt });
 
-  const { xp, gold } = bossRewards(b);
-  const g = Math.round(gold * goldMult());
+  const br = bossRewards(b);
+  const bounty = 1 + bonuses().bossPct / 100; // armor + Might skill (skills.js)
+  const xp = Math.round(br.xp * bounty);
+  const g = Math.round(br.gold * goldMult() * bounty);
 
   // Play the slaying scene; the popups below wait for it to finish
   playCinematic('slay', b.key, 2).then(render);
@@ -221,7 +226,7 @@ function defeatBoss() {
     state.equip[relic.slot] = relic.id; // put it on right away
     queuePopup({
       kind: 'item', tier: 'boss', banner: '💀 RARE DROP! 💀', iconHtml: avatarSVG(state.avatar, state.equip),
-      name: relic.name, desc: `Boss Relic ${SLOTS[relic.slot].label} · ⚡ +${relic.power}% gold`,
+      name: relic.name, desc: `Boss Relic ${SLOTS[relic.slot].label} · ${itemStatsText(relic)}`,
       quip: relic.desc, reward: `Equipped! Gear Score: ${gearScore()}`, button: 'Behold my loot',
     });
   }

@@ -64,7 +64,7 @@ function previewVoice() {
   try { new Audio('sounds/' + VOICE_FILE).play(); } catch (err) { /* no audio */ }
 }
 const NUDGE_IDS = [11, 12, 13];
-const RESERVED_IDS = new Set([TEST_ID, ...NUDGE_IDS]);
+const RESERVED_IDS = new Set([TEST_ID, ...NUDGE_IDS, 14]); // 14 = focus expedition alarm (focus.js)
 const leadLabel = (min) => (min >= 1440 ? `${min / 1440} day` : min >= 60 ? `${min / 60} hour${min > 60 ? 's' : ''}` : `${min} minutes`);
 
 // The plugin only exists inside the Android app; in a browser this is null

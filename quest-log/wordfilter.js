@@ -16,7 +16,7 @@
 // Only words that never turn up inside innocent words go here.
 const RUDE_ANYWHERE = [
   'fuck', 'fuk', 'fck', 'shit', 'cunt', 'bitch', 'bastard', 'whore', 'slut', 'asshole', 'dumbass', 'jackass',
-  'dildo', 'porn', 'penis', 'vagina', 'boob', 'twat', 'pussy', 'jizz', 'blowjob', 'handjob',
+  'dildo', 'porn', 'penis', 'vagina', 'twat', 'pussy', 'jizz', 'blowjob', 'handjob',
   'nigger', 'nigga', 'faggot', 'retard', 'tranny', 'kike', 'wetback',
   'hitler', 'nazi', 'molest', 'motherf', 'cocksuck', 'dickhead', 'buttplug',
 ];
@@ -24,6 +24,7 @@ const RUDE_ANYWHERE = [
 // (cockatoo, Dickens, title, cucumber, grape, Essex...).
 const RUDE_WORDS = [
   'ass', 'arse', 'arsehole', 'butt', 'butthole', 'dick', 'dik', 'cock', 'cok', 'tit', 'tits', 'titty',
+  'boob', 'boobs', 'boobies', 'booby', // whole words only: squeezing letters turns "boob" into "bob"
   'cum', 'rape', 'raped', 'rapist', 'sex', 'sexy', 'piss', 'prick', 'fag', 'homo', 'nig', 'thot', 'milf',
   'anal', 'anus', 'balls', 'scrotum', 'semen', 'orgasm', 'pedo', 'pedophile', 'spic', 'chink', 'kkk', 'wank', 'wanker',
 ];
