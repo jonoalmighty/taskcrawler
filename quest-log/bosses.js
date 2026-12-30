@@ -248,7 +248,8 @@ function playCinematic(kind, key, stage = 2) {
     el.innerHTML = `
       <div class="cine-title">${slay ? 'FINAL BLOW' : 'THE WEEK HAS ENDED'}</div>
       <div class="cine-stage">
-        <div class="cine-hero">${avatarSVG(state.avatar, state.equip)}</div>
+        <div class="cine-hero">${avatarSVG(state.avatar, state.equip, { swing: slay })}</div>
+        ${slay ? '<div class="cine-trail t1"></div><div class="cine-trail t2"></div>' : ''}
         <div class="cine-boss"><div class="cine-boss-inner">${bossArtSVG(key, stage)}</div></div>
         ${slay
           ? '<div class="cine-slash s1"></div><div class="cine-slash s2"></div>'
@@ -271,6 +272,8 @@ function playCinematic(kind, key, stage = 2) {
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
     if (slay) {
+      at(1050, () => playSound('swing'));  // wind-up and first swing
+      at(1300, () => playSound('swing'));  // second swing
       at(1220, () => { const [x, y] = bossCenter(); burst(x, y, { count: 60, colors: [def.color, '#fff', '#ffe27a'], power: 10 });
                        playSound('hit'); navigator.vibrate?.([60, 40, 120]); });
       at(1400, () => playSound('hit'));

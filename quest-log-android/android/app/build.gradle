@@ -11,10 +11,10 @@ android {
     namespace = "com.questlog.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.questlog.app"
+        applicationId "com.taskcrawler.app" // the ID phones see (the Java code package stays com.questlog.app)
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 3          // NATIVE version: bump ONLY when Java/plugins/permissions change (forces an app reinstall)
-        versionName "1.3.0"    // shown in Android settings; web updates use APP_VERSION in quest-log/app.js
+        versionName "0.415"    // shown in Android settings; web updates use APP_VERSION in quest-log/app.js
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,10 +22,28 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing key: kept OUTSIDE the project (never on GitHub), in
+    // C:\Users\<you>\taskcrawler-signing\keystore.properties. Without it,
+    // release builds are simply unsigned; debug builds (Run button) don't need it.
+    def keyProps = new Properties()
+    def keyFile = new File(System.getProperty('user.home'), 'taskcrawler-signing/keystore.properties')
+    if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            // No code shrinking: it can strip the app's own plugins (widget, live updates)
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keyFile.exists()) signingConfig signingConfigs.release
         }
     }
 }

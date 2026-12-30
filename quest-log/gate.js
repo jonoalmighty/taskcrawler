@@ -97,9 +97,10 @@ function renderRaceGrid() {
 }
 
 function pickRace(key) {
+  const prevRace = state.avatar.race;
   gateRace = key;
   state.avatar.race = key;
-  applyRaceDefaults(state.avatar, key); // app.js: suggested skin / beard
+  applyRaceDefaults(state.avatar, key, prevRace); // app.js: suggested skin / beard
   save();
   $('#create-error').hidden = true;
   renderRaceGrid();

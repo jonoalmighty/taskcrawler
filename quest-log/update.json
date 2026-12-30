@@ -1,13 +1,14 @@
 {
- "version": "1.3.0",
- "build": "b0cd476ebe19ff16",
+ "version": "0.415",
+ "build": "02e83a6e94f593bc",
+ "builtAt": 1798655831094,
  "minNative": 3,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 77157,
-   "sha256": "aaef69c3c42ac2e144b554b7bca7d63b1a4950ca01f451a95ef28bf8c59982b8"
+   "size": 82989,
+   "sha256": "1b691e7167b231671e1891e19986469cc1a12819a6da8ffee9e48d321688642c"
   },
   {
    "path": "avatar/README.md",
@@ -806,8 +807,8 @@
   },
   {
    "path": "avatar.js",
-   "size": 38103,
-   "sha256": "649e8045c4c07686c0fe0fdd0b6475f3cf8887bab2bc9596b900fb3fd44442e9"
+   "size": 39898,
+   "sha256": "a1d6241bbe51573a06f173b6136610f7792a2d86027342c74e9e28b0f06da48e"
   },
   {
    "path": "boss-art.js",
@@ -946,8 +947,8 @@
   },
   {
    "path": "bosses.js",
-   "size": 18864,
-   "sha256": "9aa24dadaf8122b6b63d469801ef912ff8a465e6e73cee3ebe9e5eefe718a2c0"
+   "size": 19526,
+   "sha256": "3d8c6b0ada1013266aecff1a10a17ac0793c71f7b5a2e63f87d13a01d920b91f"
   },
   {
    "path": "cloud.js",
@@ -961,8 +962,8 @@
   },
   {
    "path": "gate.js",
-   "size": 8016,
-   "sha256": "8bc27e69299e96382befd6b780e590240d7e5fdfeb0a8307c69d8cc887363d98"
+   "size": 8065,
+   "sha256": "a80a364fd4f3536f4225d88baeca4102c9d842cf6cf9200fda6dad5de61dcb47"
   },
   {
    "path": "gear-pack.js",
@@ -986,8 +987,8 @@
   },
   {
    "path": "index.html",
-   "size": 26931,
-   "sha256": "f0a321308982c62ff15c5dff1c514208dc41944f1e5f8f35b15c70beba95e6a4"
+   "size": 28549,
+   "sha256": "47f8938a42213a3aced30552aef238cf038e6c2475b2f7438abe5582f0aeacae"
   },
   {
    "path": "leaderboard.js",
@@ -1001,23 +1002,28 @@
   },
   {
    "path": "reminders.js",
-   "size": 17548,
-   "sha256": "e00cbc2568bcf72cf9688eddfc842f95d5ebfea758249592dfe86b91ac848856"
+   "size": 20245,
+   "sha256": "14da381b3c90de1c7f8bebc1b7557cdbfaa5db45da8da618a9a3c904479b83ed"
+  },
+  {
+   "path": "sounds/dungeon_alert.mp3",
+   "size": 49152,
+   "sha256": "0bd030254c005b4b9a0184aa29aa407eebbe1d7a301fc3359e77250ff110aa66"
   },
   {
    "path": "style.css",
-   "size": 55755,
-   "sha256": "824dff7ebc4d09f465b0440b60d52d6ba018c8e5f082b75a1d5225674943e445"
+   "size": 58429,
+   "sha256": "3f38eae69234f8678435da5e8a57349ea137b1155db37afbdc25e5a48be6612c"
   },
   {
    "path": "sw.js",
    "size": 2041,
-   "sha256": "eb941034f1a4cd1b2592891ee0fc1d2ffa717741d3fe213110fc03a0a7e5ff7a"
+   "sha256": "9d77ecce067aa17902f7531508a50245b804b4333573e61bf57a0d30e36b82e0"
   },
   {
    "path": "updater.js",
-   "size": 3802,
-   "sha256": "2e9c38af4f98e834c9a7aa958ff2d49f50a02cc75ed8c805fc9ba643ddbd8a83"
+   "size": 4661,
+   "sha256": "b830ac017cb03693d1e12e2353887fb1eec610236b64c10b865ff9ebedd20272"
   },
   {
    "path": "vendor/firebase/README.md",

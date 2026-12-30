@@ -207,15 +207,33 @@
           </div>
           <label class="checkline nudge-line"><input type="checkbox" id="nudge-toggle"> <span>🕯️ Come-back reminders (after 3 days, 1 week and 1 month away)</span></label>
           <p class="hint" id="nudge-hint"></p>
+          <div id="voice-setting" class="voice-setting" hidden>
+            <label class="checkline"><input type="checkbox" id="voice-toggle"> <span>🔔 Dungeon alert sound (instead of your phone's normal ding)</span></label>
+            <button type="button" class="chip-btn" data-action="preview-voice">🔊 Hear it</button>
+          </div>
         </div>
 
         <h3 class="section">Game</h3>
         <div class="panel">
           <label class="checkline"><input type="checkbox" id="sound-toggle"> <span>Sound effects</span></label>
           <label class="checkline"><input type="checkbox" id="leaderboard-toggle"> <span>Show my hero on the global leaderboard</span></label>
+          <a class="get-app" data-get-app hidden href="https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk">
+            <span class="get-app-title">📲 Get the Android app</span>
+            <span class="get-app-sub">Home-screen widget, dungeon alerts and more. Free.</span>
+          </a>
           <div id="widget-setting" hidden>
             <p class="hint save-hint">Show your next 3 quests and the weekly boss on your home screen:</p>
             <button class="btn widget-btn" data-action="pin-widget">📌 Add widget to home screen</button>
+            <div id="widget-help" class="widget-help" hidden>
+              <p id="widget-help-reason"></p>
+              <ol>
+                <li>Go to your home screen and <b>press and hold</b> an empty spot.</li>
+                <li>Tap <b>Widgets</b>.</li>
+                <li>Find <b>TaskCrawler</b> (or search for it).</li>
+                <li><b>Press and hold</b> the widget, then drag it onto your screen.</li>
+              </ol>
+              <p class="hint">Samsung: hold the home screen → Widgets → TaskCrawler → Add. Xiaomi/Redmi: pinch the home screen → Widgets.</p>
+            </div>
           </div>
         </div>
 
@@ -368,6 +386,10 @@
         <h1>TaskCrawler</h1>
         <p class="gate-tag">Your to-do list is a dungeon. Time to crawl.</p>
       </div>
+        <a class="get-app" data-get-app hidden href="https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk">
+          <span class="get-app-title">📲 Get the Android app</span>
+          <span class="get-app-sub">Home-screen widget, dungeon alerts and more. Free.</span>
+        </a>
 
       <!-- 1. Waiting for Firebase / the account -->
       <div id="gate-loading" class="gate-panel" hidden>

@@ -146,6 +146,12 @@ h2 {
   background: #0006; border: 1px solid #ffffff14; color: var(--muted); white-space: nowrap;
 }
 .tag.xp { color: var(--sys); border-color: #5ec8ff44; }
+/* Narrow phones: smaller quest tags so they stay on one line (see fitQuestTags) */
+.card-meta.tight { gap: 4px; }
+.card-meta.tight .tag { font-size: .82rem; height: 21px; padding: 0 5px; gap: 3px; }
+.card-meta.tighter { gap: 3px; }
+.card-meta.tighter .tag { font-size: .76rem; height: 20px; padding: 0 4px; gap: 2px; }
+.card-meta.tighter .tag-ic { display: none; }
 .tag.diff-hard { color: #ffa94d; }
 .tag.diff-deadly { color: #ff6b5b; border-color: #ff6b5b55; }
 
@@ -753,6 +759,32 @@ svg.boss-art.mini .smoke, svg.boss-art.mini .spark, svg.boss-art.mini .zzz, svg.
 .cine-slash.s1 { --a: -40deg; animation: cine-slash .35s 1.23s ease-out forwards; }
 .cine-slash.s2 { --a: 40deg;  animation: cine-slash .35s 1.4s ease-out forwards; }
 .cine-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: flash .5s 1.23s ease-out; }
+/* The hero swings the weapon from the shoulder: raise it overhead while
+   leaping, two strikes as they land on the boss, then lower it again. */
+.cine-hero .weapon-arm { transform-box: view-box; transform-origin: 144px 124px;
+  animation: weapon-swing 1.5s .3s cubic-bezier(.45, 0, .2, 1) both; }
+@keyframes weapon-swing {
+  0%   { transform: rotate(0); }
+  30%  { transform: rotate(40deg); }
+  52%  { transform: rotate(165deg); }   /* wound up overhead */
+  62%  { transform: rotate(-75deg); }   /* STRIKE 1 */
+  67%  { transform: rotate(-55deg); }
+  70%  { transform: rotate(120deg); }   /* back up */
+  74%  { transform: rotate(-85deg); }   /* STRIKE 2 */
+  86%  { transform: rotate(-30deg); }
+  100% { transform: rotate(0); }
+}
+/* glowing arcs left by each swing */
+.cine-trail { position: absolute; left: 120px; bottom: 40px; width: 150px; height: 150px; border-radius: 50%; z-index: 3;
+  border: 6px solid transparent; border-top-color: #fff; border-right-color: var(--boss-color);
+  filter: drop-shadow(0 0 10px #fff); opacity: 0; pointer-events: none; }
+.cine-trail.t1 { animation: trail .3s 1.12s ease-out both; }
+.cine-trail.t2 { animation: trail .28s 1.36s ease-out both; --r0: 20deg; }
+@keyframes trail {
+  0%   { opacity: 0;  transform: rotate(calc(var(--r0, 0deg) - 80deg)) scale(.8); }
+  30%  { opacity: 1; }
+  100% { opacity: 0;  transform: rotate(calc(var(--r0, 0deg) + 40deg)) scale(1.05); }
+}
 
 /* flee */
 .flee .cine-hero { transform: translateX(-220px); animation: hero-chase 1.2s 1.3s ease-out forwards; }
@@ -960,3 +992,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .lb-you { font-family: var(--font-sys); font-size: .7rem; padding: 0 5px; border-radius: 5px; background: var(--gold-d); color: #1a1208; vertical-align: middle; }
 .lb-val { flex: none; font-family: var(--font-sys); font-size: 1.1rem; color: var(--gold); white-space: nowrap; }
 .lb-gap { text-align: center; color: var(--muted); font-size: .85rem; font-style: italic; padding: 6px 0 0; }
+.voice-setting { margin-top: 10px; }
+.voice-setting .checkline { margin-bottom: 6px; }
+.widget-help { margin-top: 12px; padding: 12px; border-radius: 10px; background: #0006; border: 1px solid var(--edge); font-size: .95rem; }
+.widget-help ol { margin: 8px 0 0 20px; padding: 0; display: grid; gap: 4px; }
+#widget-help-reason:empty { display: none; }
+.get-app { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px auto 0; padding: 10px 16px;
+  max-width: 340px; border-radius: 12px; text-decoration: none; text-align: center;
+  background: linear-gradient(#3ddc84, #2bb36a); color: #06210f; border: 1px solid #ffffff33; }
+.get-app[hidden] { display: none; }
+.get-app-title { font-weight: 700; font-size: 1.1rem; }
+.get-app-sub { font-size: .85rem; opacity: .85; }
+.panel .get-app { margin: 0 0 12px; max-width: none; }

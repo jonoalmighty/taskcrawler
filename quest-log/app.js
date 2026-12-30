@@ -20,7 +20,7 @@
 
 // The version shown at the bottom of Settings (and sent with bug reports).
 // Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '0.415'; // beta
 
 // Remember the last few errors so a bug report can include them
 window.RECENT_ERRORS = [];
@@ -231,7 +231,7 @@ function freshState() {
       totalXp: 0, streak: 0, bestStreak: 0, lastActiveDay: null, nightOwl: false,
       onTime: 0, late: 0, clutch: 0, purchases: 0, bossesDefeated: 0,
     },
-    settings: { sound: true, useCustomBody: true, remind: '60', nudges: true, leaderboard: true },
+    settings: { sound: true, useCustomBody: true, remind: '60', nudges: true, leaderboard: true, voice: true },
     welcomed: false,
     updatedAt: 0, // when this save last changed (used by account sync in cloud.js)
   };
@@ -293,19 +293,36 @@ function widgetData() {
 }
 
 // Asks the phone's launcher to drop the widget on the home screen
+// Ask the launcher to add the widget. Many phones (Samsung, Xiaomi, OnePlus,
+// Huawei...) show their own pop-up, some silently ignore the request, and some
+// don't allow it at all. So afterwards we CHECK whether a widget really
+// appeared, and if not, show how to add it by hand.
+async function widgetCount() {
+  try { return (await NativeWidget.count()).count; } catch (err) { return -1; } // -1 = older app build
+}
+function showWidgetHelp(reason) {
+  const help = $('#widget-help');
+  help.hidden = false;
+  $('#widget-help-reason').textContent = reason || '';
+  help.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 async function pinWidget() {
-  const manual = 'Long-press your home screen → Widgets → TaskCrawler, then drag it onto the screen.';
-  if (!NativeWidget) { toast(manual); return; }
-  try {
-    const r = await NativeWidget.pin();
-    toast(r && r.ok === false ? `Your launcher won't let apps add widgets. ${manual}` : 'Tap "Add to home screen" in the pop-up!');
-    pushWidget();
-  } catch (err) {
-    toast(manual);
-  }
+  if (!NativeWidget) { showWidgetHelp(); return; }
+  pushWidget();
+  const before = await widgetCount();
+  let r;
+  try { r = await NativeWidget.pin(); } catch (err) { r = { ok: false }; }
+  if (!r || r.ok === false) { showWidgetHelp('Your phone doesn\'t let apps add widgets themselves, so here\'s how to add it:'); return; }
+  toast('Tap "Add" in the pop-up! (On some phones, drag the widget onto the screen.)');
+  if (before < 0) return;
+  // Give the person 12 seconds to confirm, then check
+  setTimeout(async () => {
+    if ((await widgetCount()) > before) { toast('📌 Widget added! Your quests are now on your home screen.'); $('#widget-help').hidden = true; }
+    else showWidgetHelp('No widget appeared? Some phones block this button. Add it by hand instead:');
+  }, 12000);
 }
 
-let widgetTimer = 0;
+let widgetTimer = null;
 function pushWidget() {
   if (!NativeWidget) return;
   clearTimeout(widgetTimer); // many saves in a row → send just once
@@ -833,7 +850,8 @@ function sanitizeSave(raw) {
   s.counters.lastActiveDay = typeof c.lastActiveDay === 'string' ? str(c.lastActiveDay, 10) : null;
   s.settings = { sound: s.settings.sound !== false, useCustomBody: s.settings.useCustomBody !== false,
     remind: ['off', '15', '60', '180', '1440'].includes(s.settings.remind) ? s.settings.remind : '60',
-    nudges: s.settings.nudges !== false, leaderboard: s.settings.leaderboard !== false };
+    nudges: s.settings.nudges !== false, leaderboard: s.settings.leaderboard !== false,
+    voice: s.settings.voice !== false };
   s.welcomed = true;
   s.updatedAt = Math.max(0, num(s.updatedAt));
   return s;
@@ -966,16 +984,24 @@ function openCustomize() {
 const raceEditable = () => !ACCOUNTS_ON && !state.hero.locked;
 
 function setLook(key, value) {
+  const prevRace = lookDraft.race;
   lookDraft[key] = value;
-  if (key === 'race') applyRaceDefaults(lookDraft, value);
+  if (key === 'race') applyRaceDefaults(lookDraft, value, prevRace);
   renderLookOptions();
 }
 
-// Picking a race suggests its usual look (orcs are green, dwarves are bearded...)
-function applyRaceDefaults(look, race) {
-  const r = RACES[race];
+// Picking a race suggests its usual look (orcs are green, dwarves are bearded...).
+// Switching to another race undoes it: your own skin tone comes back and the
+// dwarf beard goes away (unless you picked a different beard yourself).
+const RACE_SKINS = new Set(Object.values(RACES).map((r) => r.skin).filter(Boolean));
+let naturalSkin = null; // the last skin tone you had that isn't a race color
+function applyRaceDefaults(look, race, prevRace) {
+  const r = RACES[race], prev = RACES[prevRace];
   if (!r) return;
+  if (!RACE_SKINS.has(look.skin)) naturalSkin = look.skin;
   if (r.skin) look.skin = r.skin;
+  else if (RACE_SKINS.has(look.skin)) look.skin = naturalSkin || DEFAULT_LOOK.skin;
+  if (prev && prev.facial && look.facial === prev.facial && r.facial !== prev.facial) look.facial = 'none';
   if (r.facial && look.facial === 'none') look.facial = r.facial;
 }
 
@@ -1041,7 +1067,7 @@ function questCard(q) {
         <div class="card-title">${esc(q.title)}</div>
         <div class="card-meta">
           <span class="tag">${s.icon} ${q.stat}</span>
-          <span class="tag diff-${q.difficulty}">🎲 ${d.label}</span>
+          <span class="tag diff-${q.difficulty}"><span class="tag-ic">🎲</span> ${d.label}</span>
           ${q.daily ? `<span class="tag repeat-tag">${REPEATS[repeatOf(q)].icon} ${REPEATS[repeatOf(q)].label}</span>` : ''}
           ${q.done ? '' : `<span class="tag xp">+${d.xp} XP</span>`}
           ${q.done && hasDeadline ? (q.onTime ? '<span class="tag good">⏱ On time</span>' : '<span class="tag diff-deadly">🐢 Late</span>') : ''}
@@ -1053,6 +1079,24 @@ function questCard(q) {
     </li>`;
 }
 
+// A quest's tags (stat, difficulty, repeat, XP) should sit on ONE line.
+// On narrow phones, shrink them step by step only as much as needed,
+// instead of letting the last ones drop onto a second line.
+function fitQuestTags() {
+  const metas = [...document.querySelectorAll('.card.quest .card-meta')];
+  const LEVELS = ['', 'tight', 'tighter'];
+  const fits = (m) => !m.firstElementChild || m.scrollHeight <= m.firstElementChild.offsetHeight + 2;
+  // Every quest uses the same size (the smallest any of them needs), so the list looks even
+  let level = 0;
+  metas.forEach((m) => m.classList.remove('tight', 'tighter'));
+  while (level < LEVELS.length - 1 && !metas.every(fits)) {
+    level += 1;
+    metas.forEach((m) => { m.classList.remove('tight', 'tighter'); m.classList.add(LEVELS[level]); });
+  }
+}
+let fitTimer = null;
+addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitQuestTags, 150); });
+
 function renderQuests() {
   // Quests with deadlines float to the top, soonest first
   const dueKey = (q) => (q.due && !q.daily ? q.due : Number.MAX_SAFE_INTEGER);
@@ -1060,6 +1104,7 @@ function renderQuests() {
   const done = state.quests.filter((q) => q.done && !q.cleared);
   $('#quest-list').innerHTML = active.map(questCard).join('');
   $('#quest-done-list').innerHTML = done.map(questCard).join('');
+  fitQuestTags();
   $('#quest-empty').hidden = active.length > 0;
   $('#quest-tip').hidden = !state.quests.length;
   $('#done-section').hidden = done.length === 0;
@@ -1346,6 +1391,8 @@ function rollD20Animated() {
         result === 1  ? 'Nat 1. You did it anyway. It counts. Barely.' :
                         `Rolled ${result}. Loot secured.`;
       if (result === 20) burst(innerWidth / 2, el.getBoundingClientRect().top + 40, { count: 50, colors: ['#ffe27a', '#fff'], power: 9 });
+      if (result === 20) playSound('nat20');
+      if (result === 1) playSound('nat1');
       diceHideTimer = setTimeout(() => { el.hidden = true; }, 1500);
       resolve(result);
     }, 55);
@@ -1451,12 +1498,61 @@ const TUNES = {
   boss:    { notes: [196, 185, 175, 147], step: 0.18, len: 0.4, type: 'sawtooth' },
   whoosh:  { notes: [900, 700, 500, 320, 200], step: 0.045, len: 0.12, type: 'sawtooth' },
 };
+/* Richer one-off effects, built from oscillators and noise */
+function tone(ctx, { freq, start, len, type = 'square', vol = 0.08, slideTo = null, vibrato = 0, filter = null }) {
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + len);
+  if (vibrato) { // wobble the pitch
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.frequency.value = 6; depth.gain.value = vibrato;
+    lfo.connect(depth).connect(osc.frequency); lfo.start(start); lfo.stop(start + len + 0.05);
+  }
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+  gain.gain.setValueAtTime(vol, start + len * 0.7);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + len);
+  let node = osc.connect(gain);
+  if (filter) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filter; node = node.connect(f); }
+  node.connect(ctx.destination);
+  osc.start(start); osc.stop(start + len + 0.05);
+}
+const SFX = {
+  // NAT 20: quick heroic arpeggio, a shining chord and a few sparkles
+  nat20(ctx, t0) {
+    [523, 659, 784, 1047].forEach((f, i) => tone(ctx, { freq: f, start: t0 + i * 0.07, len: 0.16 }));
+    [1047, 1319, 1568].forEach((f) => tone(ctx, { freq: f, start: t0 + 0.3, len: 0.9, type: 'triangle', vol: 0.06, vibrato: 8 }));
+    [2637, 3136, 3520, 4186].forEach((f, i) => tone(ctx, { freq: f, start: t0 + 0.4 + i * 0.09, len: 0.12, type: 'sine', vol: 0.04 }));
+  },
+  // NAT 1: the sad trombone, wah wah wah waaah
+  nat1(ctx, t0) {
+    [[311, 0, 0.3], [294, 0.32, 0.3], [277, 0.64, 0.3]].forEach(([f, s, l]) =>
+      tone(ctx, { freq: f, start: t0 + s, len: l, type: 'sawtooth', vol: 0.07, filter: 900, slideTo: f * 0.97 }));
+    tone(ctx, { freq: 262, start: t0 + 0.96, len: 1.0, type: 'sawtooth', vol: 0.07, filter: 900, slideTo: 240, vibrato: 7 });
+  },
+  // weapon swing: a burst of noise swept from low to high
+  swing(ctx, t0) {
+    const len = 0.28, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(500, t0); bp.frequency.exponentialRampToValueAtTime(3000, t0 + len);
+    gain.gain.setValueAtTime(0.0001, t0); gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+    src.connect(bp).connect(gain).connect(ctx.destination);
+    src.start(t0); src.stop(t0 + len);
+  },
+};
+
 function playSound(kind) {
   if (!state.settings.sound) return;
   try {
     audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const t = TUNES[kind];
     const t0 = audioCtx.currentTime + 0.02;
+    if (SFX[kind]) { SFX[kind](audioCtx, t0); return; }
+    const t = TUNES[kind];
     t.notes.forEach((freq, i) => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -1483,6 +1579,7 @@ function switchView(view) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
   $('#fab').hidden = !(view === 'quests' || view === 'goals');
+  if (view === 'quests') fitQuestTags(); // sizes can only be measured while it's showing
   if (view === 'shop') $('#shopkeeper').innerHTML = `<span class="sys-label">SHOP:</span> ${esc(pick(QUIPS.shopkeeper))}`;
   if (view !== 'shop' && shopPreview) { shopPreview = null; renderShop(); }
   scrollTo({ top: 0 });

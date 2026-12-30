@@ -330,6 +330,10 @@ function placeItem(item) {
 
 /* ---------- Hair ---------- */
 const HAIR_FRONT_SHORT = 'M56 82 Q52 32 100 30 Q148 32 144 82 Q138 62 124 56 Q104 64 80 56 Q64 62 56 82Z';
+// Size for the short races [width, height]: dwarves are short (their beard
+// makes them look stocky), halflings are the smallest.
+const RACE_SCALE = { dwarf: [0.85, 0.85], halfling: [0.78, 0.78] };
+
 // Two mirrored copies of a shape (left side as drawn, right side flipped around x=100)
 const mirror = (svg) => `${svg}<g transform="translate(200 0) scale(-1 1)">${svg}</g>`;
 
@@ -341,11 +345,31 @@ function hairBack(L) {
     case 'ponytail': return `<path d="M132 50 Q172 60 162 132 Q152 112 140 100 Q150 80 132 62Z" fill="${c}"/>`;
     // Two bunches tied high on the sides of the head
     case 'pigtails': return mirror(`<path d="M62 52 Q20 50 22 118 Q30 108 36 118 Q38 100 44 110 Q40 78 66 66Z" fill="${c}" stroke="#0003" stroke-width="2"/>`);
-    case 'afro':     return `<circle cx="100" cy="64" r="62" fill="${c}" stroke="#0003" stroke-width="2"/>`;
-    case 'curly':    return `<path d="M50 70 Q46 24 100 22 Q154 24 150 70 L152 112 Q140 124 130 110 L70 110 Q60 124 48 112Z" fill="${c}"/>`;
+    case 'afro': {
+      const puffs = [];
+      for (let a = 0; a < 360; a += 30) {
+        const r = (a * Math.PI) / 180;
+        puffs.push(`<circle cx="${(100 + 50 * Math.cos(r)).toFixed(1)}" cy="${(62 + 46 * Math.sin(r)).toFixed(1)}" r="18"/>`);
+      }
+      return `<g fill="${c}" stroke="#0003" stroke-width="2">${puffs.join('')}</g><ellipse cx="100" cy="62" rx="52" ry="48" fill="${c}"/>`;
+    }
+    case 'curly': {
+      const side = [[50, 70], [47, 86], [49, 102], [55, 115]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11"/>`).join('');
+      return `<g fill="${c}" stroke="#0003" stroke-width="1.5">${mirror(side)}</g>`;
+    }
     default:         return '';
   }
 }
+// Hair that hangs IN FRONT of the shoulders but BEHIND the head (drawn after
+// the body, before the face): braids draped forward over each shoulder.
+function hairMid(L) {
+  const c = L.hairColor;
+  if (L.hairStyle !== 'braids') return '';
+  return mirror([94, 106, 118, 130, 142].map((y, i) =>
+    `<ellipse cx="${66 + i * .6}" cy="${y}" rx="${7 - i * .4}" ry="7.5" fill="${c}" stroke="#0003" stroke-width="1.5"/>`).join('') +
+    `<path d="M65 149 L69 162 L73 149Z" fill="${c}" stroke="#0003" stroke-width="1"/><rect x="63" y="147" width="12" height="4" rx="2" fill="#c9a227"/>`);
+}
+
 function hairFront(L) {
   const c = L.hairColor;
   const p = (d, extra = '') => `<path d="${d}" fill="${c}" stroke="#0003" stroke-width="2" ${extra}/>`;
@@ -356,23 +380,20 @@ function hairFront(L) {
     case 'bald':   return `<ellipse cx="86" cy="50" rx="12" ry="6" fill="#fff" opacity=".25"/>`;
     case 'buzz':   return p(HAIR_FRONT_SHORT, 'fill-opacity=".55" stroke="none"');
     case 'swept':  return p('M56 86 Q48 30 104 28 Q152 30 145 80 Q140 58 122 52 Q98 48 76 66 Q62 76 56 86Z');
-    case 'afro':   return p('M56 78 Q56 34 100 32 Q144 34 144 78 Q130 58 100 58 Q70 58 56 78Z');
+    case 'afro':   return `<path d="M56 80 Q56 34 100 32 Q144 34 144 80 Q132 58 100 58 Q68 58 56 80Z" fill="${c}"/>`;
     case 'pigtails':
       // fringe + a hair tie on each bunch
       return p(HAIR_FRONT_SHORT) + mirror('<circle cx="60" cy="58" r="5.5" fill="#ff5fa2" stroke="#0004" stroke-width="1.5"/>');
-    case 'braids':
-      // fringe + a braid hanging over each shoulder
-      return p(HAIR_FRONT_SHORT) + mirror([96, 110, 124, 138, 151].map((y, i) =>
-        `<ellipse cx="${58 - i * .6}" cy="${y}" rx="${7 - i * .4}" ry="8" fill="${c}" stroke="#0003" stroke-width="1.5"/>`).join('') +
-        `<rect x="51" y="158" width="11" height="4" rx="2" fill="#c9a227"/>`);
+    case 'braids': return p(HAIR_FRONT_SHORT); // the braids themselves are in hairMid()
     case 'curly': {
       // a ring of curls along the hairline
       const curls = [];
-      for (let a = -172; a <= -8; a += 16) {
+      for (let a = -170; a <= -10; a += 20) { // 9 curls, mirrored evenly left/right
         const r = (a * Math.PI) / 180;
-        curls.push(`<circle cx="${(100 + 44 * Math.cos(r)).toFixed(1)}" cy="${(74 + 40 * Math.sin(r)).toFixed(1)}" r="12" fill="${c}" stroke="#0003" stroke-width="1.5"/>`);
+        curls.push(`<circle cx="${(100 + 45 * Math.cos(r)).toFixed(1)}" cy="${(70 + 38 * Math.sin(r)).toFixed(1)}" r="11.5"/>`);
       }
-      return p('M58 78 Q58 36 100 34 Q142 36 142 78 Q128 60 100 60 Q72 60 58 78Z') + curls.join('');
+      return `<path d="M57 80 Q56 34 100 32 Q144 34 143 80 Q130 60 100 60 Q70 60 57 80Z" fill="${c}"/>` +
+        `<g fill="${c}" stroke="#0003" stroke-width="1.5">${curls.join('')}</g>`;
     }
     default:       return p(HAIR_FRONT_SHORT);
   }
@@ -383,7 +404,7 @@ function hairFront(L) {
 function earsSVG(L) {
   const ear = (d) => mirror(`<path d="${d}" fill="${L.skin}" stroke="#0003" stroke-width="2" stroke-linejoin="round"/>`);
   switch (L.race) {
-    case 'elf':       return ear('M62 70 L24 50 Q38 82 62 96Z');                       // long and pointed
+    case 'elf':       return ear('M62 72 L38 58 Q44 84 62 94Z');                       // long and pointed
     case 'halfling':  case 'gnome': return ear('M62 72 L40 60 Q42 86 62 94Z');        // small points
     case 'orc':       case 'demonkin': return ear('M62 72 L38 62 Q42 88 62 96Z');
     case 'goblin':    return ear('M62 70 L10 66 Q30 98 62 98Z');                       // huge, sideways
@@ -492,6 +513,7 @@ function avatarSVG(look, equip = {}, opts = {}) {
   const head = get('head'), body = get('body'), weapon = get('weapon');
   const off = get('offhand'), back = get('back'), pet = get('pet');
   const hand = (x) => `<circle cx="${x}" cy="172" r="9" fill="${L.skin}" stroke="#0003" stroke-width="1.5"/>`;
+  const rightArm = `<rect x="134" y="118" width="20" height="52" rx="10" fill="${L.outfit}" stroke="#0004" stroke-width="2"/>`;
   const view = opts.view || '-22 -14 244 250';
   const svgOpen = `<svg class="avatar ${opts.cls || ''}" viewBox="${view}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hero avatar">`;
 
@@ -504,7 +526,7 @@ function avatarSVG(look, equip = {}, opts = {}) {
       body ? placeItem(body) : '',
       head ? placeItem(head) : '',
       off ? placeItem(off) : '',
-      weapon ? placeItem(weapon) : '',
+      weapon ? (opts.swing ? `<g class="weapon-arm">${placeItem(weapon)}</g>` : placeItem(weapon)) : '',
       CUSTOM_AVATAR.hands ? layerImage(CUSTOM_AVATAR.hands) : '', // optional: hands drawn OVER held gear
       pet ? placeItem(pet) : '',
     ];
@@ -520,24 +542,32 @@ function avatarSVG(look, equip = {}, opts = {}) {
     // legs + boots
     `<rect x="78" y="166" width="18" height="44" rx="6" fill="${L.pants}"/><rect x="104" y="166" width="18" height="44" rx="6" fill="${L.pants}"/>
      <rect x="74" y="204" width="24" height="16" rx="5" fill="#24170f"/><rect x="102" y="204" width="24" height="16" rx="5" fill="#24170f"/>`,
-    // arms + tunic + belt
+    // arms + tunic + belt (in the boss cinematic the right arm is drawn
+    // later, together with the weapon, so it can swing from the shoulder)
     `<rect x="46" y="118" width="20" height="52" rx="10" fill="${L.outfit}" stroke="#0004" stroke-width="2"/>
-     <rect x="134" y="118" width="20" height="52" rx="10" fill="${L.outfit}" stroke="#0004" stroke-width="2"/>
+     ${opts.swing ? '' : rightArm}
      <rect x="66" y="112" width="68" height="62" rx="18" fill="${L.outfit}" stroke="#0004" stroke-width="2"/>
      <path d="M88 113 L100 128 L112 113" fill="none" stroke="#0004" stroke-width="2"/>
      <rect x="66" y="158" width="68" height="8" fill="#3e2723"/><rect x="94" y="157" width="12" height="10" rx="2" fill="#c9a227"/>`,
     body ? placeItem(body) : '',
+    hairMid(L),
     faceSVG(L),
     hairFront(L),
     raceTopSVG(L),
     head ? placeItem(head) : '',
     // offhand: shields go in FRONT of the hand, torches/books BEHIND it
     off && off.front ? hand(56) + placeItem(off) : (off ? placeItem(off) : '') + hand(56),
-    weapon ? placeItem(weapon) : '',
-    hand(144),
-    pet ? placeItem(pet) : '',
+    opts.swing
+      ? `<g class="weapon-arm">${rightArm}${weapon ? placeItem(weapon) : ''}${hand(144)}</g>`
+      : (weapon ? placeItem(weapon) : '') + hand(144),
   ];
-  return `${svgOpen}${layers.join('')}</svg>`;
+  // Short races: the hero (and their gear) is scaled down from the feet,
+  // so they stand on the same ground. The shadow and pet stay full size.
+  const [sx, sy] = RACE_SCALE[L.race] || [1, 1];
+  const [shadow, ...hero] = layers;
+  const heroSVG = sx === 1 && sy === 1 ? hero.join('')
+    : `<g transform="translate(100 220) scale(${sx} ${sy}) translate(-100 -220)">${hero.join('')}</g>`;
+  return `${svgOpen}${shadow}${heroSVG}${pet ? placeItem(pet) : ''}</svg>`;
 }
 
 // Just one item on its own (for shop cards), with a faint mannequin behind wearables

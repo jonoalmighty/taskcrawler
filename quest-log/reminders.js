@@ -23,6 +23,46 @@ const REMIND_LEADS = {           // Settings choice → minutes before the deadl
 };
 // Alert IDs: 1 = test, 11-13 = come-back reminders, 200+ = quest deadlines
 const TEST_ID = 1;
+
+/* ---------- Notification channels & the custom dungeon alert sound ----------
+   A "channel" is how Android groups app alerts. Its sound is fixed once it
+   exists, so the custom sound gets channels of its own (…_alert). The sound file
+   is res/raw/dungeon_alert.mp3 inside the Android app; app builds from before
+   it existed say so (LiveUpdate.info → sounds), and keep the plain channels. */
+const VOICE_FILE = 'dungeon_alert.mp3';
+let hasVoiceFile = false;
+// (runs once this file has finished loading, so NativeNotify below exists)
+const channelsReady = Promise.resolve().then(async () => {
+  if (!NativeNotify) return;
+  try {
+    const lu = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LiveUpdate;
+    hasVoiceFile = !!(lu && (await lu.info()).sounds);
+  } catch (err) { /* older app build */ }
+  const make = (c) => NativeNotify.createChannel({ visibility: 1, vibration: true, ...c }).catch(() => {});
+  const deadlines = { name: 'Deadline reminders', description: 'Warnings before a quest is due', importance: 4 }; // 4 = pops up on screen
+  const comeback = { name: 'Come-back reminders', description: 'A nudge if you haven\'t opened TaskCrawler in a while', importance: 3 }; // 3 = sound, no pop-up
+  await make({ id: 'deadlines', ...deadlines });
+  await make({ id: 'comeback', ...comeback });
+  if (hasVoiceFile) {
+    await make({ id: 'deadlines_alert', ...deadlines, name: 'Deadline reminders (dungeon sound)', sound: VOICE_FILE });
+    await make({ id: 'comeback_alert', ...comeback, name: 'Come-back reminders (dungeon sound)', sound: VOICE_FILE });
+  }
+  renderVoiceSetting();
+});
+const useVoice = () => hasVoiceFile && state.settings.voice !== false;
+const channelFor = (base) => (useVoice() ? `${base}_alert` : base);
+const voiceExtra = () => (useVoice() ? { sound: VOICE_FILE } : {}); // for Android 7 and older
+
+function renderVoiceSetting() {
+  const row = $('#voice-setting');
+  if (!row) return;
+  row.hidden = !hasVoiceFile;
+  $('#voice-toggle').checked = state.settings.voice !== false;
+}
+// Settings → 🔊 hear it (works in the browser too)
+function previewVoice() {
+  try { new Audio('sounds/' + VOICE_FILE).play(); } catch (err) { /* no audio */ }
+}
 const NUDGE_IDS = [11, 12, 13];
 const RESERVED_IDS = new Set([TEST_ID, ...NUDGE_IDS]);
 const leadLabel = (min) => (min >= 1440 ? `${min / 1440} day` : min >= 60 ? `${min / 60} hour${min > 60 ? 's' : ''}` : `${min} minutes`);
@@ -125,12 +165,13 @@ async function syncNative(plan) {
   let exact = false;
   try { exact = (await NativeNotify.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (err) { /* older plugin */ }
 
+  await channelsReady;
   await NativeNotify.schedule({
     notifications: plan.map((p) => ({
       id: p.id, title: p.title, body: p.body,
       schedule: { at: new Date(p.at), allowWhileIdle: true },
       isExactNotification: exact, // false = never pop open the Settings screen by surprise
-      channelId: 'deadlines',
+      channelId: channelFor('deadlines'), ...voiceExtra(),
       smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942',
       extra: { qid: p.qid },
     })),
@@ -168,8 +209,9 @@ async function testReminder() {
   }
   const p = { id: TEST_ID, at: Date.now() + 5000, qid: '', title: '⚠️ Test: Slay the dishes', body: 'This is what a deadline warning looks like. Lock your phone and wait 5 seconds!' };
   if (NativeNotify) {
+    await channelsReady;
     await NativeNotify.schedule({ notifications: [{ id: p.id, title: p.title, body: p.body, schedule: { at: new Date(p.at), allowWhileIdle: true },
-      isExactNotification: false, channelId: 'deadlines', smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942' }] });
+      isExactNotification: false, channelId: channelFor('deadlines'), ...voiceExtra(), smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942' }] });
   } else {
     setTimeout(() => showWebNotification(p), 5000);
   }
@@ -285,12 +327,13 @@ async function syncNudges() {
   if (!NativeNotify) return; // web: not possible without a push server
   await NativeNotify.cancel({ notifications: NUDGE_IDS.map((id) => ({ id })) });
   if (!state.settings.nudges || (await notifyPermission()) !== 'granted') return;
+  await channelsReady;
   await NativeNotify.schedule({
     notifications: nudgePlan().map((p) => ({
       id: p.id, title: p.title, body: p.body,
       schedule: { at: new Date(p.at), allowWhileIdle: true },
       isExactNotification: false, // a few minutes late doesn't matter for these
-      channelId: 'comeback',
+      channelId: channelFor('comeback'), ...voiceExtra(),
       smallIcon: 'ic_stat_taskcrawler', iconColor: '#f5b942',
     })),
   });
@@ -364,17 +407,7 @@ $('#quest-form').addEventListener('submit', (e) => {
 });
 
 if (NativeNotify) {
-  // A "channel" is how Android groups app alerts (you can tweak it in phone Settings)
-  NativeNotify.createChannel({
-    id: 'deadlines', name: 'Deadline reminders',
-    description: 'Warnings before a quest is due',
-    importance: 4, visibility: 1, vibration: true, // 4 = high: pops up on screen
-  }).catch(() => {});
-  NativeNotify.createChannel({
-    id: 'comeback', name: 'Come-back reminders',
-    description: 'A nudge if you haven\'t opened TaskCrawler in a while',
-    importance: 3, visibility: 1, vibration: true, // 3 = default: sound, no pop-up
-  }).catch(() => {});
+  // Tapping an alert opens the app on the Quests tab
   // Tapping an alert opens the app on the Quests tab
   NativeNotify.addListener('localNotificationActionPerformed', () => switchView('quests'));
 }
@@ -387,3 +420,12 @@ document.addEventListener('visibilitychange', () => {
 renderReminderSetting();
 scheduleReminders();
 scheduleNudges(); // opening the app restarts the 3-day / 1-week / 1-month countdown
+
+// Settings → "Dungeon alert sound" switch: re-plan every alert with the new sound
+$('#voice-toggle')?.addEventListener('change', (e) => {
+  state.settings.voice = e.target.checked;
+  save();
+  lastPlanKey = ''; scheduleReminders(); scheduleNudges();
+  if (e.target.checked) previewVoice();
+});
+document.addEventListener('click', (e) => { if (e.target.closest('[data-action="preview-voice"]')) previewVoice(); });

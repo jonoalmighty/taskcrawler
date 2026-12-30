@@ -41,6 +41,16 @@ public class QuestWidgetPlugin extends Plugin {
      * The launcher shows its own "Add to home screen" pop-up; the user confirms there.
      * Resolves { ok: false } when the launcher doesn't support this.
      */
+    /** How many TaskCrawler widgets are on the home screen(s) right now. */
+    @PluginMethod
+    public void count(PluginCall call) {
+        Context ctx = getContext();
+        int[] ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(new ComponentName(ctx, QuestWidgetProvider.class));
+        JSObject result = new JSObject();
+        result.put("count", ids == null ? 0 : ids.length);
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void pin(PluginCall call) {
         Context ctx = getContext();

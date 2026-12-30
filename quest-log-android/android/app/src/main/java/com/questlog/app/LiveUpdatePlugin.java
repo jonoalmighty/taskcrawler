@@ -95,6 +95,7 @@ public class LiveUpdatePlugin extends Plugin {
         r.put("nativeVersion", nativeVersion());
         r.put("build", currentBuild());
         r.put("live", !activeLivePath().isEmpty());
+        r.put("sounds", true); // has res/raw/dungeon_alert.mp3 (notification sound)
         call.resolve(r);
     }
 
@@ -109,6 +110,12 @@ public class LiveUpdatePlugin extends Plugin {
         r.put("build", build);
 
         if (build.equals(currentBuild())) {
+            r.put("status", "current");
+            return r;
+        }
+        // Never go back to files OLDER than the ones built into this app
+        // (e.g. a new app was installed before the website was updated).
+        if (remote.optLong("builtAt", 0) < bundledBuiltAt(getContext())) {
             r.put("status", "current");
             return r;
         }
@@ -161,6 +168,47 @@ public class LiveUpdatePlugin extends Plugin {
             return new JSONObject(new String(json, StandardCharsets.UTF_8)).optString("build", "");
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    // When the web files built into the app were made (assets/public/update.json).
+    // Compared by time, not version number, so renumbering (e.g. 1.4.0 -> 0.415 beta) is safe.
+    static long bundledBuiltAt(android.content.Context ctx) {
+        try {
+            byte[] json = readAll(ctx.getAssets().open("public/" + MANIFEST));
+            return new JSONObject(new String(json, StandardCharsets.UTF_8)).optLong("builtAt", 0);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Called at app start, before the WebView loads. If the downloaded files
+     * are damaged (a file missing or the wrong size, e.g. after a power cut
+     * mid-update) or older than the files built into the app, forget them
+     * and start from the built-in files instead of showing a blank screen.
+     */
+    static void dropBadDownload(android.content.Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+        String path = prefs.getString(SERVER_PATH, "");
+        if (path == null || path.isEmpty()) return;
+        boolean ok;
+        try {
+            File dir = new File(path);
+            JSONObject live = new JSONObject(new String(readAll(new java.io.FileInputStream(new File(dir, MANIFEST))), StandardCharsets.UTF_8));
+            ok = live.optLong("builtAt", 0) >= bundledBuiltAt(ctx);
+            JSONArray files = live.getJSONArray("files");
+            for (int i = 0; ok && i < files.length(); i++) {
+                JSONObject f = files.getJSONObject(i);
+                File file = new File(dir, f.getString("path"));
+                ok = file.isFile() && file.length() == f.getLong("size");
+            }
+        } catch (Exception e) {
+            ok = false;
+        }
+        if (!ok) {
+            prefs.edit().remove(SERVER_PATH).commit();
+            deleteTree(new File(path));
         }
     }
 
@@ -221,6 +269,7 @@ public class LiveUpdatePlugin extends Plugin {
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("Could not create " + dir);
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(data);
+            out.getFD().sync(); // really on disk, so a power cut can't leave an empty file
         }
     }
 

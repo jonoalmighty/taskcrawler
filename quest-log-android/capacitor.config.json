@@ -1,5 +1,5 @@
 {
-    "appId":  "com.questlog.app",
+    "appId":  "com.taskcrawler.app",
     "appName":  "TaskCrawler",
     "webDir":  "../quest-log",
     "plugins":  {

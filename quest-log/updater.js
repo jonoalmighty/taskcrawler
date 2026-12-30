@@ -88,3 +88,16 @@ if (LiveUpdate) {
   });
   setTimeout(() => checkForUpdate(), 3000); // let the app finish starting first
 }
+
+/* ---------- Android phones visiting the WEBSITE: offer the real app ----------
+   The Chrome "Install app" shortcut is only a website, so it has no widget or
+   custom alert sound. On Android browsers, show "Get the Android app" (a
+   direct download from GitHub Releases) and skip Chrome's own install pop-up. */
+(() => {
+  const cap = window.Capacitor;
+  const isNativeApp = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  const androidBrowser = /Android/i.test(navigator.userAgent) && !isNativeApp;
+  if (!androidBrowser) return;
+  document.querySelectorAll('[data-get-app]').forEach((a) => { a.hidden = false; });
+  addEventListener('beforeinstallprompt', (e) => e.preventDefault()); // no "Add TaskCrawler to Home screen" banner
+})();

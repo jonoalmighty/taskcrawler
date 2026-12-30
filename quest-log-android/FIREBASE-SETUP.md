@@ -104,9 +104,12 @@ service cloud.firestore {
 
 ## 5. Connect the Android app (for "Continue with Google" in the app)
 1. Same **Project settings** page → **Add app** → **Android**.
-2. **Package name:** `com.questlog.app`
+2. **Package name:** `com.taskcrawler.app`
 3. **Debug signing certificate SHA-1** (this PC's, used by the Run button):
    `DC:2A:52:B6:22:55:A3:53:F0:1F:AB:58:C2:27:1C:F2:79:48:84:C7`
+   **Release signing certificate SHA-1** (the TaskCrawler.apk testers download,
+   key kept in `C:\Users\<you>\taskcrawler-signing`; add it with **Add fingerprint**):
+   `F5:91:0D:2D:98:1C:D7:39:BE:D0:C7:15:DF:31:6D:B1:50:9F:39:A2`
 4. **Register app** → **Download google-services.json**.
 5. Put that file in `quest-log-android\android\app\` (next to `build.gradle`).
 6. Skip the remaining "add Firebase SDK" steps; they're already done.
@@ -114,9 +117,9 @@ service cloud.firestore {
    Google sign-in, then press **Run** in Android Studio.
 
 ## Later: publishing on Google Play
-- If you change the app ID (e.g. to `com.taskcrawler.app`), add another
-  Android app in Firebase with the new package name and download a new
-  `google-services.json`.
+- The app ID is `com.taskcrawler.app` (it was `com.questlog.app` before
+  v1.4.0). If it ever changes again, add another Android app in Firebase
+  with the new package name and download a new `google-services.json`.
 - Add the **Play App Signing SHA-1** too (Play Console → your app →
   Test and release → App integrity), or Google sign-in will fail for
   people who install from the Play Store.
