@@ -350,6 +350,10 @@ async function googleSignIn() {
       await CLOUD.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));
     } else {
       const provider = new firebase.auth.GoogleAuthProvider();
+      // Always show Google's account chooser: anyone already signed into Google in
+      // this browser (e.g. Safari on iPhone) picks their account with one tap
+      // instead of typing their email.
+      provider.setCustomParameters({ prompt: 'select_account' });
       try { await CLOUD.auth.signInWithPopup(provider); }
       catch (err) {
         if (err.code === 'auth/popup-blocked') { await CLOUD.auth.signInWithRedirect(provider); return; }
