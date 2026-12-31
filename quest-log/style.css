@@ -400,7 +400,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold-d); ou
 .float-text.crit { color: #ffe27a; font-size: 2.2rem; }
 
 #toasts {
-  position: fixed; z-index: 80; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 950; /* above the login screen (.gate, 900) */ left: 50%; transform: translateX(-50%);
   bottom: calc(160px + env(safe-area-inset-bottom));
   width: min(92vw, 460px); display: flex; flex-direction: column; gap: 8px; pointer-events: none;
 }
@@ -1352,3 +1352,5 @@ body.is-creator .hero-avatar { border-radius: 20px; box-shadow: 0 0 0 2px #f2c14
 .creator-ab small { font-size: .62rem; line-height: 1.1; text-align: center; color: #cfe9ff; }
 .creator-ab:active { transform: scale(.95); }
 .creator-ab.used { opacity: .35; cursor: default; filter: grayscale(.8); }
+
+.acct-error.ok { color: #8be08f; border-color: #5cbf6066; background: #5cbf6014; }

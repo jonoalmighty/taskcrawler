@@ -296,10 +296,12 @@ const AUTH_ERRORS = {
 };
 const authMessage = (err) => AUTH_ERRORS[err && err.code] || (err && err.message) || 'Something went wrong.';
 
-function showAuthError(msg) {
+// ok: true shows it as good news (green) instead of an error
+function showAuthError(msg, ok = false) {
   const el = $('#acct-error');
   el.textContent = msg || '';
   el.hidden = !msg;
+  el.classList.toggle('ok', !!ok);
 }
 
 async function emailAuth(mode) {
@@ -321,8 +323,9 @@ async function resetPassword() {
   if (!email) { showAuthError('Type your email above, then tap "Forgot password?" again.'); return; }
   try {
     await CLOUD.auth.sendPasswordResetEmail(email);
-    showAuthError('');
-    toast(`📧 If ${email} has an account, a reset link is on its way.`);
+    // Shown on the login screen itself (a toast would sit behind it)
+    showAuthError(`📧 If ${email} has a password, a reset link is on its way. Check your spam folder too. ` +
+      'Signed up with Google? Then there is no password: tap "Continue with Google" instead.', true);
   } catch (err) {
     showAuthError(authMessage(err));
   }

@@ -20,7 +20,7 @@
 
 // The version shown at the bottom of Settings (and sent with bug reports).
 // Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
-const APP_VERSION = '0.55'; // beta
+const APP_VERSION = '0.57'; // beta
 
 // Remember the last few errors so a bug report can include them
 window.RECENT_ERRORS = [];
@@ -400,6 +400,7 @@ async function pinWidget() {
 
 let widgetTimer = null;
 function pushWidget() {
+  if (typeof pushWatch === 'function') pushWatch(); // the Wear OS watch (watch.js)
   if (!NativeWidget) return;
   clearTimeout(widgetTimer); // many saves in a row → send just once
   widgetTimer = setTimeout(() => {

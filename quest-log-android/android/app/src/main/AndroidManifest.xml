@@ -36,6 +36,16 @@
                 android:resource="@xml/quest_widget_info" />
         </receiver>
 
+        <!-- Quests completed or added on the Wear OS watch (WatchMessageService.java) -->
+        <service
+            android:name=".WatchMessageService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/taskcrawler" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

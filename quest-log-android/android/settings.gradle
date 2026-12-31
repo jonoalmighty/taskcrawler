@@ -5,5 +5,6 @@ plugins {
 }
 
 include ':app'
+include ':wear' // the Wear OS watch app (Pixel Watch, Galaxy Watch)
 
 apply from: 'capacitor.settings.gradle'

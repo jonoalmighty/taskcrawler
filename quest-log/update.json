@@ -1,14 +1,14 @@
 {
- "version": "0.55",
- "build": "51b44e12913d1240",
- "builtAt": 1798670707466,
- "minNative": 3,
+ "version": "0.57",
+ "build": "5049fb9e2d2fb127",
+ "builtAt": 1798675596753,
+ "minNative": 4,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 98082,
-   "sha256": "5a913f1694f4e72ce6677767c5a3dc548a4fe53acc51b97e19a6f3802cf230fa"
+   "size": 98167,
+   "sha256": "07b2b143c4780a64018afbf2f7c51c476c67a91415d697c5fdc6af0342267e46"
   },
   {
    "path": "avatar/README.md",
@@ -1022,8 +1022,8 @@
   },
   {
    "path": "cloud.js",
-   "size": 23629,
-   "sha256": "3e26160f5dcbd50922615d3471ee34c62b72b1dab6c58b511a50b869b28e7049"
+   "size": 23927,
+   "sha256": "96284513cc0d6cb4a96054c4d8d76f11dc4b932ffd0750d30526b91e264fbabd"
   },
   {
    "path": "creator.js",
@@ -1067,8 +1067,8 @@
   },
   {
    "path": "index.html",
-   "size": 34384,
-   "sha256": "9429d654c1e68cb7d87bb061694727888188bbef771bbb7671793cf27ca7aaea"
+   "size": 34420,
+   "sha256": "51d98d9b46674df812334a19f649596db8aaa5dac5869db1da2da31c37dc43d2"
   },
   {
    "path": "leaderboard.js",
@@ -1107,13 +1107,13 @@
   },
   {
    "path": "style.css",
-   "size": 85199,
-   "sha256": "5d23b2064f1adc54a7d2a283e5671ce965b4ac6a5bc9ab27d7d654ae84eeec2f"
+   "size": 85328,
+   "sha256": "e607ba028dcca095b361e2a5ab52774ce17b78c1acfc2103fc1135d4534fef1f"
   },
   {
    "path": "sw.js",
-   "size": 2605,
-   "sha256": "bf28ad6a9ae3969f24916d122474ddc754b711ee69d2279ec735f29c9b875339"
+   "size": 2619,
+   "sha256": "b7299308b54aebe3fc01209e15a7b4397b7c7f86e5732a3d879ab2c97a1fd5cd"
   },
   {
    "path": "updater.js",
@@ -1139,6 +1139,11 @@
    "path": "vendor/firebase/firebase-firestore-compat.js",
    "size": 592405,
    "sha256": "a8523d92bf3aa22af5f8abc4e1de34bf114c92ecd2136e4e6c53e0964c8c0565"
+  },
+  {
+   "path": "watch.js",
+   "size": 5737,
+   "sha256": "880ae62ce8a9fbf7c4bccb336f7e3f06d51ed54b7f9f01b8b0dd501bf11706d0"
   },
   {
    "path": "wordfilter.js",

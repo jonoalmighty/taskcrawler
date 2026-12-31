@@ -1,0 +1,50 @@
+// The TaskCrawler Wear OS app (Pixel Watch, Galaxy Watch 4+).
+// It has the SAME application ID and signing key as the phone app: Android
+// only lets a watch app and a phone app talk (Wear Data Layer) when both match.
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.taskcrawler.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.taskcrawler.app"
+        minSdkVersion 30          // Wear OS 3 and newer
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 10004         // watch builds count from 10000 so they never clash with the phone's
+        versionName "0.57"
+    }
+    def keyProps = new Properties()
+    def keyFile = new File(System.getProperty('user.home'), 'taskcrawler-signing/keystore.properties')
+    if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keyFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.android.gms:play-services-wearable:19.0.0"
+    implementation "androidx.wear:wear:1.3.0"
+    implementation "androidx.wear:wear-input:1.2.0"
+    implementation "androidx.wear.tiles:tiles:1.4.1"
+    implementation "androidx.wear.protolayout:protolayout:1.2.1"
+    implementation "androidx.wear.protolayout:protolayout-material:1.2.1"
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
+    implementation "com.google.guava:guava:33.3.1-android"
+}
