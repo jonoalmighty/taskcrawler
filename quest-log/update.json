@@ -1,14 +1,14 @@
 {
- "version": "0.59",
- "build": "7402a52a41f6db75",
- "builtAt": 1798761482167,
+ "version": "0.67",
+ "build": "af2b438f3abeaa2b",
+ "builtAt": 1798845035028,
  "minNative": 4,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 98167,
-   "sha256": "0fe13ed9bcf8bf1dfdbc7a5069aa14e2e035e2f2fb88a53b5b1fd8ac7c6577f8"
+   "size": 120787,
+   "sha256": "bad6f3d444db7a27c67a913530cce6d53450a44bd75646e54487bfe6db98f84e"
   },
   {
    "path": "avatar/README.md",
@@ -1037,8 +1037,13 @@
   },
   {
    "path": "focus.js",
-   "size": 12968,
-   "sha256": "c3d468feb11c7d4b2bf275910f2774451bef3c999feaa8e111312c3b71ae1d89"
+   "size": 13834,
+   "sha256": "ac78c59cabf7f48eaa3298152477f14e5e7f3c6682693565db85588a126e84da"
+  },
+  {
+   "path": "friends.js",
+   "size": 18869,
+   "sha256": "3ed8d4156b201cf8fdbf38db99ca018d32703b60c7da45318996b9101bb95b5f"
   },
   {
    "path": "gate.js",
@@ -1047,8 +1052,8 @@
   },
   {
    "path": "gear-pack.js",
-   "size": 87991,
-   "sha256": "1075c34022814ccf9ef35a8eb87e938f51bd62f21c3f4da932aff5d790947a7f"
+   "size": 91864,
+   "sha256": "7385393969380d6daddd7dde3392e705765158c5b1b20b261aef75e35bfdc6e0"
   },
   {
    "path": "icon-192.png",
@@ -1067,8 +1072,13 @@
   },
   {
    "path": "index.html",
-   "size": 34420,
-   "sha256": "51d98d9b46674df812334a19f649596db8aaa5dac5869db1da2da31c37dc43d2"
+   "size": 39016,
+   "sha256": "e0df7174e320e6c86cebda695eb3c4a337448b8e3805011e3b5d613380a865e1"
+  },
+  {
+   "path": "kind.js",
+   "size": 26917,
+   "sha256": "603c872c961449c18a77e570490450578fbb8c334431a287834016d1bd3806b3"
   },
   {
    "path": "leaderboard.js",
@@ -1097,8 +1107,8 @@
   },
   {
    "path": "social.js",
-   "size": 22626,
-   "sha256": "02d2372d99d09904c1034de7fe6d05b743a3e8be911d5d7f8d4f9574771940b8"
+   "size": 24369,
+   "sha256": "d51ccafdb802dddd37f5faecb7973cf6da976a24a290457b944d0bbe0713ca6d"
   },
   {
    "path": "sounds/dungeon_alert.mp3",
@@ -1107,13 +1117,18 @@
   },
   {
    "path": "style.css",
-   "size": 85328,
-   "sha256": "e607ba028dcca095b361e2a5ab52774ce17b78c1acfc2103fc1135d4534fef1f"
+   "size": 97207,
+   "sha256": "db0f070658cd4f8e4199a939aa8c65af6c7dd7d1825f431afbde82b8576cb74f"
   },
   {
    "path": "sw.js",
-   "size": 2619,
-   "sha256": "8bdbb85558a29fc979845819e9df5139ba2dcde3964a94f40eee9e1a014939b1"
+   "size": 2618,
+   "sha256": "c81cece2ed441a6ffd8748ceadbe149d085fc7164ec6c65d4a962cc0634ff710"
+  },
+  {
+   "path": "templates.js",
+   "size": 6199,
+   "sha256": "58f8a7e1b06769de9f7bb8ebafaa21264d2ec5da6378510002e4ddad4f11dff0"
   },
   {
    "path": "updater.js",
@@ -1142,8 +1157,8 @@
   },
   {
    "path": "watch.js",
-   "size": 5737,
-   "sha256": "880ae62ce8a9fbf7c4bccb336f7e3f06d51ed54b7f9f01b8b0dd501bf11706d0"
+   "size": 6626,
+   "sha256": "fbd076e8f4fad06d5dfe726a1a674aa4d0ffcf08fa05a8364f87ef9655e27965"
   },
   {
    "path": "wordfilter.js",

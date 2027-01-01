@@ -84,6 +84,7 @@ function startFocus(mins, questId) {
   state.focus = { start: now, end: now + mins * 60000, mins, questId: questId || null, finds };
   save();
   scheduleFocusAlert();
+  if (typeof scheduleRaidPublish === 'function') scheduleRaidPublish(); // party sees you focusing
   openFocusScreen();
   playChestSound?.(1);
 }
@@ -151,6 +152,12 @@ function tickFocus() {
     }
   }
   $('#focus-depth').textContent = `Room ${Math.floor(el / 2.5) + 1}`;
+  // Time-check buzz (Settings → Comfort & focus), for time blindness
+  const every = Number(state.settings.timeCheck) || 0;
+  if (every && left > 0) {
+    const n = Math.floor(el / every);
+    if (n > (f.checks || 0)) { f.checks = n; navigator.vibrate?.([60, 80, 60]); toast(`⏰ Time check: ${n * every} min in, ${Math.ceil(left / 60000)} to go.`); }
+  }
   if (left <= 0) finishFocus();
 }
 
@@ -160,6 +167,7 @@ function finishFocus() {
   clearInterval(focusTimer);
   state.focus = null;
   cancelFocusAlert();
+  if (typeof scheduleRaidPublish === 'function') scheduleRaidPublish();
   const gold = Math.round(f.finds.reduce((s, x) => s + x.gold, 0) * goldMult());
   const r = focusRewards(f.mins);
   const c = state.counters;
@@ -188,6 +196,7 @@ function retreatFocus() {
   if (!confirm(`Retreat now? You keep the ${gold} gold you found, but lose the XP${focusRewards(f.mins).chest ? ' and chest' : ''}.`)) return;
   state.focus = null;
   cancelFocusAlert();
+  if (typeof scheduleRaidPublish === 'function') scheduleRaidPublish();
   if (gold) grantRewards({ gold });
   closeFocusScreen();
   toast(gold ? `🏃 You retreated with ${gold} 🪙. The corridor will wait.` : '🏃 You retreated. The corridor will wait.');

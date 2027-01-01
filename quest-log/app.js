@@ -20,7 +20,7 @@
 
 // The version shown at the bottom of Settings (and sent with bug reports).
 // Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
-const APP_VERSION = '0.59'; // beta
+const APP_VERSION = '0.67'; // beta
 
 // Remember the last few errors so a bug report can include them
 window.RECENT_ERRORS = [];
@@ -52,6 +52,70 @@ const DIFFICULTIES = {
   hard:    { label: 'Hard',    xp: 50,  gold: 15 },
   deadly:  { label: 'Deadly',  xp: 100, gold: 30 },
 };
+
+/* Fair play: a new quest can't be struck the moment it's made, so making a
+   pile of quests and ticking them straight away earns nothing extra.
+   Minutes to wait after creating a quest (or raising its difficulty). */
+const READY_DELAY = { trivial: 1, easy: 2, medium: 5, hard: 10, deadly: 15 };
+// Minutes a chunk takes, read from its label: "15 min", "1 hour", "30m"…
+function chunkMinutes(label) {
+  const m = String(label || '').match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)\b/i);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  return Math.min(240, /^h/i.test(m[2]) ? n * 60 : n);
+}
+// When the quest (or its next chunk) can be struck
+function questReadyAt(q) {
+  let at = (q.diffAt || q.createdAt || 0) + (READY_DELAY[q.difficulty] || 0) * 6e4;
+  const gap = q.steps > 1 && q.stepAt ? chunkMinutes(q.chunk) : 0; // only timed chunks ("15 min") have a wait between them
+  if (gap) at = Math.max(at, q.stepAt + gap * 6e4);
+  return at;
+}
+const readyIn = (q) => Math.max(0, questReadyAt(q) - Date.now());
+
+/* Deadline penalties (Settings → Comfort & focus: Normal, Gentle = half, or Off)
+   1. Late fee: when a deadline passes, a gold fee by difficulty (never more than 10% of your gold).
+   2. Late rewards: finishing late pays -25% XP and gold (-50% once it's 3+ days late).
+   3. Deadline curse: while quests sit overdue, every quest pays -5% XP per overdue quest (max -20%).
+   Rescheduling or finishing an overdue quest lifts its curse. */
+const LATE_FEE = { trivial: 2, easy: 5, medium: 10, hard: 20, deadly: 40 };
+const penaltyScale = () => ({ normal: 1, gentle: 0.5, off: 0 }[state.settings.penalties] ?? 1);
+const isOverdue = (q) => !q.done && !q.daily && q.due && q.due <= Date.now();
+// Deadlines that passed before penalties existed (older saves) are let off
+const penalized = (q) => isOverdue(q) && q.due > (state.penaltyFrom || 0);
+function lateFactor(q) {
+  const k = penaltyScale();
+  if (!k || !q.due || q.due <= (state.penaltyFrom || 0)) return 1;
+  const days = (Date.now() - q.due) / 864e5;
+  return 1 - (days >= 3 ? 0.5 : 0.25) * k;
+}
+function curseInfo(except) {
+  const n = state.quests.filter((q) => q !== except && penalized(q)).length;
+  return { n, pct: Math.round(Math.min(20, 5 * n) * penaltyScale()) };
+}
+// Runs every second (updateThreats): charge each newly overdue quest its late fee, once
+function chargeLateFees() {
+  const k = penaltyScale();
+  const due = state.quests.filter((q) => penalized(q) && !q.feeAt);
+  if (!due.length) return;
+  let total = 0;
+  for (const q of due) {
+    q.feeAt = Date.now();
+    const fee = Math.min(Math.round(LATE_FEE[q.difficulty] * k), Math.floor(state.hero.gold * 0.1));
+    q.fee = fee > 0 ? fee : undefined;
+    state.hero.gold -= Math.max(0, fee);
+    total += Math.max(0, fee);
+  }
+  state.counters.lateFees = (state.counters.lateFees || 0) + total;
+  save(); render();
+  if (!k) return;
+  const names = due.length === 1 ? `"${due[0].title}"` : `${due.length} quests`;
+  toast(total
+    ? (state.settings.gentle ? `💸 ${names} went past due: ${total} gold late fee. Finish or reschedule to lift the curse.`
+                             : `💸 ${names} slipped past the deadline! The Tax Goblin took ${total} gold, and a curse settles on your log.`)
+    : `⚠️ ${names} went past due. Your purse was empty, so no fee, but the deadline curse is on.`);
+}
+const fmtWait = (ms) => { const m = Math.ceil(ms / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
 
 const CLASSES = ['Fighter', 'Wizard', 'Rogue', 'Cleric', 'Ranger', 'Paladin',
                  'Bard', 'Barbarian', 'Druid', 'Monk', 'Sorcerer', 'Warlock'];
@@ -290,6 +354,9 @@ function freshState() {
     skills: { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 },  // skill tree ranks (skills.js)
     ability: { day: null, buff: null },                   // daily class ability (skills.js)
     streakShield: false,                                   // Cleric's Sanctuary
+    freezes: 1,
+    penaltyFrom: Date.now(),                               // deadline penalties only count deadlines after this                                            // streak freezes (kind.js): each covers one missed day
+    lowDay: null,                                          // "low-energy day" switched on (day key)
     petGrowth: {},                                         // snacks eaten by each pet you own (world.js)
     focus: null,                                           // running focus expedition (focus.js)
     seenWeekMod: null,                                     // last week whose omen was announced (focus.js)
@@ -301,7 +368,8 @@ function freshState() {
       onTime: 0, late: 0, clutch: 0, purchases: 0, bossesDefeated: 0,
       chestsOpened: 0, legendaryChests: 0, bestCombo: 0, monstersSlain: 0, abilitiesUsed: 0, petsGrown: 0, expeditions: 0, focusMinutes: 0, raidsWon: 0,
     },
-    settings: { sound: true, useCustomBody: true, remind: '60', nudges: true, leaderboard: true, voice: true },
+    settings: { sound: true, useCustomBody: true, remind: '60', nudges: true, leaderboard: true, voice: true,
+                calm: false, gentle: false, topThree: false, timeCheck: '0', restDays: [], penalties: 'normal' },
     welcomed: false,
     updatedAt: 0, // when this save last changed (used by account sync in cloud.js)
   };
@@ -456,21 +524,48 @@ const fmtMod = (m) => (m >= 0 ? `+${m}` : `${m}`);
 const gearScore = () => Object.values(state.equip).reduce((sum, id) => sum + (itemById(id)?.power || 0), 0);
 const goldMult = () => 1 + (gearScore() + (typeof bonuses === 'function' ? bonuses().goldPct : 0)) / 100; // + Fortune skill (skills.js)
 
+// Days missed since you were last active, not counting today or your planned rest days
+function missedDays() {
+  const c = state.counters;
+  if (!c.lastActiveDay) return Infinity;
+  const rest = state.settings.restDays || [];
+  let n = 0;
+  const d = parseDay(c.lastActiveDay);
+  d.setDate(d.getDate() + 1);
+  for (let i = 0; i < 400 && dayKey(d) < dayKey(); i++, d.setDate(d.getDate() + 1)) {
+    if (!rest.includes(d.getDay())) n++;
+  }
+  return n;
+}
+// Missed days the streak can survive: streak freezes, plus the Cleric's Sanctuary for one day
+const streakCover = () => (state.freezes || 0) + (state.streakShield ? 1 : 0);
+
 function currentStreak() {
   const c = state.counters;
-  if (c.lastActiveDay === dayKey() || c.lastActiveDay === yesterdayKey()) return c.streak;
-  return state.streakShield && c.lastActiveDay === twoDaysAgoKey() ? c.streak : 0; // Sanctuary holds it for one missed day
+  if (c.lastActiveDay === dayKey()) return c.streak;
+  return missedDays() <= streakCover() ? c.streak : 0;
 }
 
 function bumpStreak() {
   const c = state.counters;
   const today = dayKey();
   if (c.lastActiveDay === today) return;
-  const shielded = state.streakShield && c.lastActiveDay === twoDaysAgoKey();
-  c.streak = c.lastActiveDay === yesterdayKey() || shielded ? c.streak + 1 : 1;
-  if (shielded) { state.streakShield = false; setTimeout(() => toast('✨ Sanctuary held: your streak survived the missed day!'), 1400); }
+  let missed = missedDays();
+  const kept = missed <= streakCover();
+  if (kept && missed > 0) {
+    const used = [];
+    if (state.streakShield && missed > 0) { state.streakShield = false; missed--; used.push('✨ Sanctuary'); }
+    if (missed > 0) { state.freezes -= missed; used.push(`🧊 ${missed} streak freeze${missed > 1 ? 's' : ''}`); }
+    setTimeout(() => toast(`${used.join(' and ')} kept your streak alive. Missing a day doesn't undo your progress.`), 1400);
+  }
+  c.streak = kept ? c.streak + 1 : 1;
   c.lastActiveDay = today;
   c.bestStreak = Math.max(c.bestStreak, c.streak);
+  // Every 7 days in a row earns a streak freeze (you can hold 3)
+  if (c.streak % 7 === 0 && (state.freezes || 0) < 3) {
+    state.freezes = (state.freezes || 0) + 1;
+    setTimeout(() => toast(`🧊 ${c.streak}-day streak! You earned a streak freeze: it covers one missed day.`), 2200);
+  }
 }
 
 function resetDailies() {
@@ -479,7 +574,7 @@ function resetDailies() {
     const r = repeatOf(q);
     if (r && q.done && (!q.doneDay || periodKey(r, parseDay(q.doneDay)) !== periodKey(r))) {
       q.done = false;
-      delete q.cleared;
+      delete q.cleared; delete q.claimed; delete q.stepsDone; delete q.stepAt;
       changed = true;
     }
   }
@@ -548,7 +643,9 @@ const WEEK_HOURS = 168;
 
 function threatOf(due, now = Date.now()) {
   const ms = due - now;
-  if (ms <= 0) return { value: 1, tier: 5, label: 'OVERDUE', icon: '☠️', color: '#d50000', overdue: true, ms };
+  if (ms <= 0) return state.settings.gentle
+    ? { value: 1, tier: 5, label: 'PAST DUE', icon: '🌱', color: '#c98a4a', overdue: true, ms }
+    : { value: 1, tier: 5, label: 'OVERDUE', icon: '☠️', color: '#d50000', overdue: true, ms };
   const hours = ms / 3.6e6;
   const value = Math.min(1, Math.max(0, 1 - Math.log1p(hours) / Math.log1p(WEEK_HOURS)));
   const tier = THREAT_TIERS.findIndex((t) => value < t.max);
@@ -580,7 +677,19 @@ function threatHTML(due, { qid = '', prefix = 'THREAT' } = {}) {
 // Runs every second: nudges every meter forward WITHOUT re-rendering the page
 // (re-rendering would restart all the other animations).
 const lastTier = new Map();
+function updateReadyTags() {
+  let unlocked = false;
+  for (const el of $$('.forming-tag[data-ready]')) {
+    const ms = Number(el.dataset.ready) - Date.now();
+    if (ms <= 0) { unlocked = true; continue; }
+    el.querySelector('span').textContent = fmtWait(ms);
+  }
+  if (unlocked) renderQuests();
+}
+
 function updateThreats() {
+  updateReadyTags();
+  if (state.hero.locked) chargeLateFees();
   for (const el of $$('.threat[data-due]')) {
     const t = threatOf(Number(el.dataset.due));
     el.style.setProperty('--threat', t.value);
@@ -600,7 +709,8 @@ function updateThreats() {
       if (prev !== undefined && t.tier > prev) {
         const q = state.quests.find((x) => x.id === qid);
         if (q) {
-          toast(t.overdue ? `"${q.title}" is now OVERDUE. The deadline has claimed another victim.`
+          toast(t.overdue ? (state.settings.gentle ? `"${q.title}" is past its deadline. That's okay: do it when you can, or reschedule it.`
+                                                   : `"${q.title}" is now OVERDUE. The deadline has claimed another victim.`)
                           : `Threat level rising! "${q.title}" is now ${t.label}.`);
           playSound('alarm');
           navigator.vibrate?.([80, 60, 80]);
@@ -616,10 +726,13 @@ function updateThreats() {
 /* ==========================================================
    5. ACTIONS
    ========================================================== */
-function addQuest({ title, stat, difficulty, repeat, due }) {
+function addQuest({ title, stat, difficulty, repeat, due, steps, chunk, stepNames }, { quiet = false } = {}) {
   const daily = !!REPEATS[repeat]; // daily: true = it repeats (any schedule)
   state.quests.unshift({ id: uid(), title, stat, difficulty, daily, repeat: daily ? repeat : undefined,
-                         due: daily ? null : due, done: false, createdAt: Date.now() });
+                         due: daily ? null : due, done: false, createdAt: Date.now(),
+                         steps: steps > 1 ? steps : undefined, chunk: steps > 1 && chunk ? chunk : undefined,
+                         stepNames: steps > 1 && stepNames && stepNames.length ? stepNames : undefined });
+  if (quiet) return;
   save(); render();
   toast(pick(due && !daily ? QUIPS.deadlineAdded : QUIPS.questAdded));
 }
@@ -632,10 +745,28 @@ function addGoal({ title, target, unit, stat }) {
 
 async function completeQuest(id, cardEl, checkEl) {
   const q = state.quests.find((x) => x.id === id);
-  if (!q || q.done || cardEl.classList.contains('completing')) return;
+  if (!q || q.done || cardEl.classList.contains('completing')) return false;
 
   const r = checkEl.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top;
+
+  // Fair play: too soon after making the quest (or after the last chunk)
+  const wait = readyIn(q);
+  if (wait > 0) {
+    cardEl.classList.remove('shake'); void cardEl.offsetWidth; cardEl.classList.add('shake');
+    navigator.vibrate?.(40);
+    toast(q.steps > 1 && q.stepAt
+      ? `⏳ Next chunk unlocks in ${fmtWait(wait)}. Take the break: you earned it.`
+      : `⏳ This quest is still forming. It can be struck in ${fmtWait(wait)}. (New quests can't pay out instantly.)`);
+    return false;
+  }
+
+  // Un-checked and checked again: the same rewards come back, with no new roll
+  if (q.claimed) { restoreQuest(q, x, y); return true; }
+
+  // A chunk of a step-by-step quest (all but the last): a small share, no dice
+  if (q.steps > 1 && (q.stepsDone || 0) < q.steps - 1) { chunkQuest(q, cardEl, x, y); return true; }
+  const share = q.steps > 1 ? 1 / q.steps : 1; // the last chunk pays its share, with the usual dice roll
 
   cardEl.classList.add('completing');
   playSound('blip');
@@ -657,8 +788,8 @@ async function completeQuest(id, cardEl, checkEl) {
   if (crit && roll !== 20) setTimeout(() => floatText(buff?.crit ? '🛡️ Divine Smite!' : `🎯 Critical on a ${roll}!`, x - 50, y - 110, 'crit'), 250);
   const diff = DIFFICULTIES[q.difficulty];
   const mult = crit ? 2 : 1;
-  let xp = diff.xp * mult;
-  const gold = Math.round(diff.gold * mult * goldMult() * (buff?.gold || 1));
+  let xp = Math.max(1, Math.round(diff.xp * share)) * mult;
+  let gold = Math.max(1, Math.round(diff.gold * share * mult * goldMult() * (buff?.gold || 1)));
 
   const c = state.counters;
   // Deadline bonus: beat the clock = +25% XP
@@ -667,7 +798,15 @@ async function completeQuest(id, cardEl, checkEl) {
     if (t.overdue) {
       q.onTime = false;
       c.late += 1;
-      setTimeout(() => toast(pick(QUIPS.late)), 600);
+      const lf = lateFactor(q); // deadline penalty: late quests pay less
+      if (lf < 1) {
+        xp = Math.max(1, Math.round(xp * lf)); gold = Math.max(1, Math.round(gold * lf));
+        setTimeout(() => floatText(`🐢 Late: -${Math.round((1 - lf) * 100)}%`, x + 30, y - 40, 'dmg'), 400);
+      }
+      setTimeout(() => toast(state.settings.gentle ? 'Done is done. Late still counts. 💛' : pick(QUIPS.late)), 600);
+    } else if (q.resched) {
+      q.onTime = true; // moved deadline: no penalty, but no beat-the-clock bonus either
+      c.onTime += 1;
     } else {
       q.onTime = true;
       c.onTime += 1;
@@ -685,10 +824,17 @@ async function completeQuest(id, cardEl, checkEl) {
     setTimeout(() => { floatText(`COMBO ×${combo}!`, x - 30, y - 60, 'combo'); playComboSound(combo); }, 500);
   }
   // Gear, skills and class ability bonuses to XP
-  const xpPct = bon.xpPct + (repeatOf(q) ? bon.dailyXpPct : 0) + bon.statXp[q.stat]
+  const curse = curseInfo(q).pct; // other quests left overdue weigh on this one
+  if (curse) setTimeout(() => floatText(`🩸 Curse -${curse}%`, x + 30, y - 70, 'dmg'), 550);
+  const xpPct = -curse + bon.xpPct + (repeatOf(q) ? bon.dailyXpPct : 0) + bon.statXp[q.stat]
     + (q.difficulty === 'hard' || q.difficulty === 'deadly' ? bon.hardXpPct : 0) // gear, skills, class passive, race trait
     + (q.difficulty === 'deadly' ? bon.deadlyXpPct : 0) + (new Date().getHours() < 9 ? bon.earlyXpPct : 0); // weekly omen
   xp = Math.round(xp * (1 + xpPct / 100) * (buff?.xp || 1));
+  // Low-energy day: the first 3 quests pay +50% XP (kind.js)
+  if (typeof lowDayBonus === 'function' && lowDayBonus()) {
+    xp = Math.round(xp * 1.5);
+    setTimeout(() => floatText('🫶 Low-energy bonus', x + 20, y - 120, 'gold'), 450);
+  }
   if (buff) setTimeout(() => floatText(`${ABILITIES[buff.cls].icon} ${ABILITIES[buff.cls].name}!`, x - 40, y - 90, 'ability'), 650);
   // Loot chest drop (play.js)
   const chest = dropChest(q, crit ? 20 : roll, { bonus: bon.chestPts / 100, force: !!buff?.chest });
@@ -701,6 +847,8 @@ async function completeQuest(id, cardEl, checkEl) {
 
   q.done = true;
   q.doneDay = dayKey();
+  if (typeof bumpRun === 'function') bumpRun(q); // routine / repeating-quest streak (kind.js)
+  if (q.sharedFrom && typeof sharedQuestDone === 'function') sharedQuestDone(q); // tell the friend who sent it (friends.js)
   const world = worldOnQuestDone(q, x, y); // monster hit, dungeon floor, pet snack (world.js)
   const raid = typeof raidAddDmg === 'function' ? raidAddDmg(raidDamageFor(q, crit)) : 0; // party raid (social.js)
   q.earned = { xp, gold, roll, crit: crit || undefined, buff: buff ? buff.cls : undefined, chest: chest ? chest.id : undefined, monster: world.monster || undefined, food: world.food, pet: world.pet || undefined, raid: raid || undefined }; // kept so an accidental check can be undone
@@ -719,6 +867,48 @@ async function completeQuest(id, cardEl, checkEl) {
   save(); render();
   renderCombo(combo > 1);
   bumpChip('#hud-gold');
+  return true;
+}
+
+// One chunk of a step-by-step quest: progress, a share of the XP and gold, no dice
+function chunkQuest(q, cardEl, x, y) {
+  const d = DIFFICULTIES[q.difficulty];
+  const xp = Math.max(1, Math.round(d.xp / q.steps));
+  const gold = Math.max(1, Math.round((d.gold / q.steps) * goldMult()));
+  q.stepsDone = (q.stepsDone || 0) + 1;
+  q.stepAt = Date.now();
+  playSound('blip');
+  burst(x, y, { count: 14, colors: [STATS[q.stat].color, '#5ec8ff'], power: 4 });
+  floatText(`🧩 ${q.stepsDone}/${q.steps}  +${xp} XP`, x, y, '');
+  setTimeout(() => floatText(`+${gold} 🪙`, x + 40, y + 10, 'gold'), 180);
+  grantRewards({ xp, gold, stat: null });
+  bumpStreak();
+  const left = q.steps - q.stepsDone;
+  toast(left === 1 ? `🧩 Chunk done! One more and "${q.title}" falls.` : `🧩 Chunk ${q.stepsDone} of ${q.steps} done. Progress is progress.`);
+  checkAchievements();
+  save(); render();
+  bumpChip('#hud-gold');
+}
+
+// Re-checking a quest that was un-checked: it gets back exactly what it paid the first time
+function restoreQuest(q, x, y) {
+  const e = q.claimed;
+  delete q.claimed;
+  q.done = true;
+  q.doneDay = dayKey();
+  q.onTime = !!e.onTime;
+  q.earned = { xp: e.xp, gold: e.gold, roll: e.roll || 0, crit: e.crit || undefined, restored: true };
+  const c = state.counters;
+  c.questsDone += 1;
+  if (q.difficulty === 'deadly') c.deadlyDone += 1;
+  if (e.crit) c.crits += 1;
+  if (q.due && !q.daily) { if (e.onTime) c.onTime += 1; else c.late += 1; }
+  grantRewards({ xp: e.xp, gold: e.gold, stat: q.stat });
+  playSound('blip');
+  floatText(`+${e.xp} XP`, x, y, '');
+  toast('↩️ Quest re-struck. Same rewards as before: no re-rolls, no combo.');
+  checkAchievements();
+  save(); render();
 }
 
 // Un-check a quest that was ticked by mistake: the XP and gold it paid are taken back
@@ -741,11 +931,13 @@ function uncompleteQuest(id) {
   if (e.chest) state.chests = state.chests.filter((ch) => ch.id !== e.chest); // unopened chest goes back too
   worldOnQuestUndone(e); // monster hit and pet snack too
   if (e.raid && typeof raidAddDmg === 'function') raidAddDmg(-e.raid);
+  // Striking it again gives back the same rewards (no fresh roll, chest or combo)
+  q.claimed = { xp: e.xp || 0, gold: e.gold || 0, roll: e.roll || 0, crit: e.crit || undefined, onTime: q.onTime || undefined };
   q.done = false;
   q.onTime = false;
   delete q.doneDay; delete q.earned; delete q.cleared;
   save(); render();
-  toast('↩️ Quest reopened. The System pretends it saw nothing.');
+  toast('↩️ Quest reopened. Strike it again for the same rewards: no re-rolls.');
 }
 
 // Reverse of grantRewards: can drop you back a level if needed
@@ -777,14 +969,31 @@ function openQuestDialog(q = null) {
   $('#repeat-select').value = q ? repeatOf(q) || 'none' : 'none';
   $('#due-wrap').hidden = $('#repeat-select').value !== 'none';
   $('#due-input').value = q && q.due && !q.daily ? toLocalInput(new Date(q.due)) : '';
+  $('#steps-select').value = q && q.stepNames ? 'list' : q && q.steps > 1 ? String(q.steps) : '1';
+  form.elements.steplist.value = q && q.stepNames ? q.stepNames.join('\n') : '';
+  form.elements.note.value = q && q.note ? q.note : '';
+  $('#note-wrap').hidden = !q;
+  form.elements.chunk.value = q && q.chunk ? q.chunk : '';
+  syncChunkFields();
+  $('#template-wrap').hidden = !!q;
+  $('#template-select').value = '';
   $('#quest-dialog').showModal();
 }
 
-function editQuest(id, { title, stat, difficulty, repeat, due }) {
+function editQuest(id, { title, stat, difficulty, repeat, due, steps, chunk, stepNames, note }) {
   const q = state.quests.find((x) => x.id === id);
   if (!q) return;
   const daily = !!REPEATS[repeat];
+  const order = Object.keys(DIFFICULTIES);
+  if (!q.done && order.indexOf(difficulty) > order.indexOf(q.difficulty)) q.diffAt = Date.now(); // harder = wait again
+  if ((daily ? null : due) !== q.due) { delete q.feeAt; delete q.fee; } // a new deadline can be missed (and charged) again
   Object.assign(q, { title, stat, difficulty, daily, repeat: daily ? repeat : undefined, due: daily ? null : due });
+  q.note = note || undefined;
+  if (steps > 1) {
+    q.steps = steps; q.chunk = chunk || undefined;
+    q.stepNames = stepNames && stepNames.length ? stepNames : undefined;
+    q.stepsDone = Math.min(q.stepsDone || 0, steps - 1) || undefined;
+  } else { delete q.steps; delete q.chunk; delete q.stepsDone; delete q.stepAt; delete q.stepNames; }
   save(); render();
   toast('✏️ Quest updated.');
 }
@@ -931,6 +1140,17 @@ function sanitizeSave(raw) {
     id: fixId(q.id), title: str(q.title, 80), stat: q.stat, difficulty: q.difficulty,
     daily: !!q.daily, repeat: q.daily && REPEATS[q.repeat] ? q.repeat : undefined, done: !!q.done, doneDay: q.doneDay ? str(q.doneDay, 10) : undefined, cleared: q.cleared ? true : undefined,
     due: q.due ? num(q.due, null) : null, onTime: q.onTime === true, createdAt: num(q.createdAt, Date.now()),
+    diffAt: num(q.diffAt, 0) || undefined,
+    stepNames: q.steps > 1 && Array.isArray(q.stepNames) ? q.stepNames.slice(0, 12).map((t) => str(t, 60)) : undefined,
+    note: q.note ? str(q.note, 140) : undefined, resched: q.resched ? true : undefined,
+    feeAt: num(q.feeAt, 0) || undefined, fee: Math.max(0, Math.floor(num(q.fee, 0))) || undefined,
+    sharedFrom: q.sharedFrom && typeof q.sharedFrom.uid === 'string' && typeof q.sharedFrom.doc === 'string'
+      ? { uid: str(q.sharedFrom.uid, 128), name: str(q.sharedFrom.name, 20), doc: str(q.sharedFrom.doc, 64) } : undefined,
+    run: q.daily ? Math.max(0, Math.floor(num(q.run, 0))) || undefined : undefined, runKey: q.daily && q.runKey ? str(q.runKey, 10) : undefined,
+    steps: q.steps > 1 ? Math.min(10, Math.floor(num(q.steps, 1))) : undefined, chunk: q.steps > 1 && q.chunk ? str(q.chunk, 24) : undefined,
+    stepsDone: q.steps > 1 ? Math.max(0, Math.min(Math.floor(num(q.steps, 1)) - 1, Math.floor(num(q.stepsDone, 0)))) || undefined : undefined,
+    stepAt: q.steps > 1 ? num(q.stepAt, 0) || undefined : undefined,
+    claimed: !q.done && q.claimed ? { xp: Math.max(0, num(q.claimed.xp)), gold: Math.max(0, num(q.claimed.gold)), roll: num(q.claimed.roll), crit: q.claimed.crit ? true : undefined, onTime: q.claimed.onTime ? true : undefined } : undefined,
     earned: q.done && q.earned ? { xp: Math.max(0, num(q.earned.xp)), gold: Math.max(0, num(q.earned.gold)), roll: num(q.earned.roll), chest: q.earned.chest && SAFE_ID.test(q.earned.chest) ? q.earned.chest : undefined,
       monster: q.earned.monster && SAFE_ID.test(q.earned.monster) ? q.earned.monster : undefined, food: Math.max(0, Math.floor(num(q.earned.food))) || undefined,
       pet: itemById(q.earned.pet)?.slot === 'pet' ? q.earned.pet : undefined, raid: Math.max(0, Math.floor(num(q.earned.raid))) || undefined, crit: q.earned.crit ? true : undefined, buff: CLASSES.includes(q.earned.buff) ? q.earned.buff : undefined } : undefined,
@@ -993,6 +1213,9 @@ function sanitizeSave(raw) {
       xp: Math.min(2, Math.max(0, num(bf.xp))) || undefined, gold: Math.min(2, Math.max(0, num(bf.gold))) || undefined,
       chest: bf.chest ? true : undefined, crit: bf.crit ? true : undefined, adv: bf.adv ? true : undefined } : null };
   s.streakShield = !!s.streakShield;
+  s.freezes = Math.max(0, Math.min(3, Math.floor(num(s.freezes, 1))));
+  s.penaltyFrom = num(raw.penaltyFrom, Date.now()); // saves from before penalties: old overdue quests aren't charged
+  s.lowDay = typeof s.lowDay === 'string' ? s.lowDay.slice(0, 10) : null;
   const fo = s.focus;
   s.focus = fo && [15, 25, 45].includes(fo.mins) && num(fo.end) > 0 ? {
     start: num(fo.start), end: num(fo.end), mins: fo.mins, questId: fo.questId && SAFE_ID.test(fo.questId) ? fo.questId : null,
@@ -1006,6 +1229,11 @@ function sanitizeSave(raw) {
     pending: pend && wkStr(pend.week) ? { week: pend.week, xp: Math.max(0, Math.floor(num(pend.xp))), tier: tierOf(pend.tier) } : null,
     last: last && wkStr(last.week) ? { week: last.week, rank: last.rank ? Math.max(1, Math.floor(num(last.rank))) : null, xp: Math.max(0, Math.floor(num(last.xp))),
       move: ['up', 'down', 'stay'].includes(last.move) ? last.move : 'stay', from: tierOf(last.from) } : null };
+  // Friends (friends.js): uid strings from Firestore; names are shown through the rude-name filter
+  const okUid = (u) => typeof u === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(u);
+  s.friends = list(s.friends).filter((f) => f && okUid(f.uid)).slice(0, 50).map((f) => ({ uid: f.uid, name: str(f.name, 20) || 'Crawler' }));
+  s.friendCode = typeof s.friendCode === 'string' && /^[A-Z2-9]{8}$/.test(s.friendCode) ? s.friendCode : null;
+  s.blocked = list(s.blocked).filter(okUid).slice(-200);
   const rd = s.raid || {};
   s.raid = { code: typeof rd.code === 'string' && /^[A-Z2-9]{6}$/.test(rd.code) ? rd.code : null, week: wkStr(rd.week),
     dmg: Math.max(0, Math.floor(num(rd.dmg))), claimed: wkStr(rd.claimed) };
@@ -1019,7 +1247,11 @@ function sanitizeSave(raw) {
   s.settings = { sound: s.settings.sound !== false, useCustomBody: s.settings.useCustomBody !== false,
     remind: ['off', '15', '60', '180', '1440'].includes(s.settings.remind) ? s.settings.remind : '60',
     nudges: s.settings.nudges !== false, leaderboard: s.settings.leaderboard !== false,
-    voice: s.settings.voice !== false };
+    voice: s.settings.voice !== false,
+    calm: s.settings.calm === true, gentle: s.settings.gentle === true, topThree: s.settings.topThree === true,
+    timeCheck: ['0', '5', '10', '15'].includes(s.settings.timeCheck) ? s.settings.timeCheck : '0',
+    penalties: ['normal', 'gentle', 'off'].includes(s.settings.penalties) ? s.settings.penalties : 'normal',
+    restDays: Array.isArray(s.settings.restDays) ? [...new Set(s.settings.restDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].slice(0, 3) : [] };
   s.welcomed = true;
   s.updatedAt = Math.max(0, num(s.updatedAt));
   return s;
@@ -1097,11 +1329,35 @@ function importSave(text) {
 }
 
 // ----- Shop -----
-let shopFilter = 'all';
+let shopFilter = 'home'; // 'home' = category buttons + weekly sale; 'all' or a slot = item list
 let shopPreview = null; // item id being "tried on"
 
 // skills.js loads after this file: fall back to the plain values until it has
-const shopPrice = (item) => (typeof priceOf === 'function' ? priceOf(item) : item.price);
+/* Weekly sale ("Featured Discount"): the same 6 items for everyone, picked from the week's date.
+   Each is 20-40% off until the week ends (Monday 00:00). */
+const SALE_SIZE = 6;
+let saleCache = null;
+function weeklySale() {
+  const key = weekKey();
+  if (saleCache && saleCache.key === key) return saleCache;
+  let h = 2166136261; // seed from the week, so it's stable all week and changes every Monday
+  for (const ch of 'sale:' + key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+  const pool = ITEMS.filter((i) => !i.creatorOnly && !i.bossOnly && i.price > 0).sort((a, b) => a.id < b.id ? -1 : 1);
+  const off = {};
+  const picks = [];
+  while (picks.length < SALE_SIZE && pool.length) {
+    const it = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+    picks.push(it.id);
+    off[it.id] = [20, 25, 30, 35, 40][Math.floor(rnd() * 5)];
+  }
+  saleCache = { key, picks, off };
+  return saleCache;
+}
+const saleOff = (item) => weeklySale().off[item.id] || 0;
+const basePrice = (item) => (typeof priceOf === 'function' ? priceOf(item) : item.price);
+const shopPrice = (item) => Math.round(basePrice(item) * (100 - saleOff(item)) / 100);
+const priceTag = (item) => saleOff(item) ? `<s>${basePrice(item)}</s> ${shopPrice(item)}` : `${shopPrice(item)}`;
 const itemText = (item) => (typeof itemStatsText === 'function' ? itemStatsText(item) : `⚡ +${item.power}% gold`);
 
 function canBuy(item) {
@@ -1235,22 +1491,42 @@ function questCard(q) {
   const s = STATS[q.stat], d = DIFFICULTIES[q.difficulty];
   const hasDeadline = q.due && !q.daily;
   const t = hasDeadline && !q.done ? threatOf(q.due) : null;
+  const wait = q.done ? 0 : readyIn(q);
+  const stepped = q.steps > 1, doneSteps = q.done ? q.steps : q.stepsDone || 0;
+  const chunkLbl = q.chunk ? ` · ${esc(q.chunk)} each` : '';
   return `
-    <li class="card quest ${q.done ? 'done' : ''}" data-id="${q.id}" ${t ? `data-threat="${t.tier}"` : ''}
+    <li class="card quest ${q.done ? 'done' : ''} ${wait ? 'forming' : ''}" data-id="${q.id}" ${t ? `data-threat="${t.tier}"` : ''}
       style="--stat-color:${s.color}">
-      <button class="check" data-action="${q.done ? 'uncomplete-quest' : 'complete-quest'}" data-id="${q.id}"
-        aria-label="${q.done ? 'Mark not done' : 'Complete'}: ${esc(q.title)}"></button>
+      <button class="check ${stepped && !q.done ? 'check-step' : ''}" data-action="${q.done ? 'uncomplete-quest' : 'complete-quest'}" data-id="${q.id}"
+        aria-label="${q.done ? 'Mark not done' : stepped ? 'Finish a chunk of' : 'Complete'}: ${esc(q.title)}">${stepped && !q.done ? '🧩' : ''}</button>
       <div class="card-body">
         <div class="card-title">${esc(q.title)}</div>
+        ${q.sharedFrom ? `<div class="from-friend">📬 from ${esc(displayName(q.sharedFrom.name || 'a friend'))}</div>` : ''}
         <div class="card-meta">
           <span class="tag">${s.icon} ${q.stat}</span>
           <span class="tag diff-${q.difficulty}"><span class="tag-ic">🎲</span> ${d.label}</span>
           ${q.daily ? `<span class="tag repeat-tag">${REPEATS[repeatOf(q)].icon} ${REPEATS[repeatOf(q)].label}</span>` : ''}
+          ${q.daily && typeof runOf === 'function' && runOf(q) > 1 ? `<span class="tag run-tag" title="${runOf(q)} in a row">🔥 ${runOf(q)}</span>` : ''}
           ${q.done ? '' : `<span class="tag xp">+${d.xp} XP</span>`}
           ${q.done && hasDeadline ? (q.onTime ? '<span class="tag good">⏱ On time</span>' : '<span class="tag diff-deadly">🐢 Late</span>') : ''}
+          ${q.fee && !q.done ? `<span class="tag diff-deadly">💸 -${q.fee}</span>` : ''}
         </div>
+        ${stepped ? `<div class="steps" aria-label="${doneSteps} of ${q.steps} chunks done">
+          <div class="step-pips">${Array.from({ length: q.steps }, (_, i) => `<span class="pip ${i < doneSteps ? 'on' : ''}"></span>`).join('')}</div>
+          <div class="step-label">${q.stepNames
+            ? (q.done ? `✅ All ${q.steps} steps done` : `☑️ ${doneSteps}/${q.steps} · Next: <b>${esc(q.stepNames[doneSteps] || '')}</b>`)
+            : `🧩 ${doneSteps}/${q.steps} chunks${chunkLbl}`}</div></div>` : ''}
+        ${q.note ? `<button type="button" class="note-line" data-action="quest-note" data-id="${q.id}">📝 ${esc(q.note)}</button>` : ''}
+
+        ${wait ? `<div class="forming-tag" data-ready="${questReadyAt(q)}">⏳ ${stepped && q.stepAt ? 'Next chunk' : 'Ready'} in <span>${fmtWait(wait)}</span></div>` : ''}
         ${t ? threatHTML(q.due, { qid: q.id }) : ''}
         ${t && !t.overdue && !NativeWidget ? `<button class="cal-btn" data-action="quest-calendar" data-id="${q.id}">📅 Add to calendar</button>` : ''}
+        ${!q.done ? `<div class="quest-acts">
+          <button type="button" class="chip-btn start-btn" data-action="quest-timer" data-id="${q.id}">▶ ${chunkMinutes(q.chunk) ? `Start ${esc(q.chunk)}` : 'Just 2 min'}</button>
+          ${t && t.overdue ? `<button type="button" class="chip-btn" data-action="quest-resched" data-id="${q.id}">📅 Reschedule</button>` : ''}
+          ${!q.note ? `<button type="button" class="chip-btn ghost-btn" data-action="quest-note" data-id="${q.id}" aria-label="Add a note">📝</button>` : ''}
+          ${typeof CLOUD !== 'undefined' && CLOUD.user && (state.friends || []).length + (state.raid.code ? 1 : 0) ? `<button type="button" class="chip-btn ghost-btn" data-action="quest-share" data-id="${q.id}" aria-label="Send to a friend">👥</button>` : ''}
+        </div>` : ''}
       </div>
       <button class="icon-btn" data-action="delete-quest" data-id="${q.id}" aria-label="Delete">✕</button>
     </li>`;
@@ -1279,7 +1555,11 @@ function renderQuests() {
   const dueKey = (q) => (q.due && !q.daily ? q.due : Number.MAX_SAFE_INTEGER);
   const active = state.quests.filter((q) => !q.done).sort((a, b) => dueKey(a) - dueKey(b));
   const done = state.quests.filter((q) => q.done && !q.cleared);
-  $('#quest-list').innerHTML = active.map(questCard).join('');
+  // Fewer on screen (kind.js): low-energy day shows 3 small ones; "top 3" hides the rest behind a button
+  const shown = typeof visibleQuests === 'function' ? visibleQuests(active) : { list: active, hidden: 0 };
+  $('#quest-list').innerHTML = shown.list.map(questCard).join('') + (shown.hidden
+    ? `<li class="more-quests"><button type="button" class="chip-btn" data-action="show-more-quests">${shown.label || `Show ${shown.hidden} more quest${shown.hidden === 1 ? '' : 's'}`}</button></li>` : '');
+  if (typeof renderKindBar === 'function') renderKindBar();
   $('#quest-done-list').innerHTML = done.map(questCard).join('');
   fitQuestTags();
   $('#quest-empty').hidden = active.length > 0;
@@ -1322,6 +1602,7 @@ function renderGoals() {
 
 function renderSettings() {
   $('#sound-toggle').checked = state.settings.sound;
+  if (typeof renderComfort === 'function') renderComfort();
   $('#nudge-toggle').checked = state.settings.nudges;
   if (typeof renderLeaderboardSetting === 'function') renderLeaderboardSetting();
   const where = NativeWidget ? 'Android app' : (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? 'installed web app' : 'web');
@@ -1330,6 +1611,7 @@ function renderSettings() {
 
 function renderHero() {
   $('#hero-avatar').innerHTML = avatarSVG(state.avatar, state.equip, { cls: 'idle' });
+  if (typeof renderFriends === 'function') renderFriends();
   const nameInput = $('#hero-name');
   if (document.activeElement !== nameInput) nameInput.value = state.hero.name;
   $('#hero-class').value = state.hero.cls;
@@ -1382,41 +1664,121 @@ function renderShop() {
   $('#shop-gear').textContent = `${gearScore()} (+${gearScore()}% gold)`;
   $('#shop-preview-label').textContent = pItem ? `Trying on: ${pItem.name}` : 'Tap any item to try it on.';
 
-  $('#shop-filters').innerHTML = [['all', { label: 'All', icon: '✨' }], ...Object.entries(SLOTS)]
-    .map(([k, s]) => `<button class="chip-btn ${shopFilter === k ? 'sel' : ''}" data-action="shop-filter" data-slot="${k}">${s.icon} ${s.label}</button>`)
-    .join('');
-
   const slotOrder = Object.keys(SLOTS);
-  const items = ITEMS
-    .filter((i) => shopFilter === 'all' || i.slot === shopFilter)
-    .filter((i) => !i.creatorOnly || (meCreator() && state.inventory.includes(i.id))) // only the creator sees the creator set
-    .sort((a, b) => slotOrder.indexOf(a.slot) - slotOrder.indexOf(b.slot)
-      || !!b.creatorOnly - !!a.creatorOnly || !!a.bossOnly - !!b.bossOnly || a.price - b.price); // creator set first, relics last in each slot
+  const visible = (i) => !i.creatorOnly || (meCreator() && state.inventory.includes(i.id)); // only the creator sees the creator set
+  const sortItems = (a, b) => slotOrder.indexOf(a.slot) - slotOrder.indexOf(b.slot)
+    || !!b.creatorOnly - !!a.creatorOnly || !!a.bossOnly - !!b.bossOnly || shopPrice(a) - shopPrice(b); // creator set first, relics last in each slot
 
-  $('#shop-grid').innerHTML = items.map((item) => {
-    const rar = RARITY[item.rarity];
-    const owned = state.inventory.includes(item.id);
-    const equipped = state.equip[item.slot] === item.id;
-    const check = canBuy(item);
-    let btn;
-    if (equipped)                btn = `<button class="btn shop-btn equipped" data-action="toggle-equip" data-id="${item.id}">✓ Equipped</button>`;
-    else if (owned)              btn = `<button class="btn shop-btn" data-action="toggle-equip" data-id="${item.id}">Equip</button>`;
-    else if (check.why === 'boss')  btn = `<button class="btn shop-btn relic-lock" disabled>💀 Boss drop only</button>`;
-    else if (check.why === 'level') btn = `<button class="btn shop-btn" disabled>🔒 Level ${rar.level}</button>`;
-    else if (check.why === 'gold')  btn = `<button class="btn shop-btn" disabled>🪙 ${shopPrice(item)}</button>`;
-    else                         btn = `<button class="btn btn-gold shop-btn" data-action="buy" data-id="${item.id}">Buy 🪙 ${shopPrice(item)}</button>`;
-    return `
+  if (shopFilter === 'home') {
+    // Big category buttons
+    const cats = [...Object.entries(SLOTS), ['all', { label: 'All Items', icon: '✨' }]].map(([k, sl]) => {
+      const list = ITEMS.filter((i) => visible(i) && (k === 'all' || i.slot === k));
+      const owned = list.filter((i) => state.inventory.includes(i.id)).length;
+      const show = k === 'all' ? null : itemById(state.equip[k]) || list.find((i) => !i.bossOnly) || list[0];
+      const onSale = weeklySale().picks.filter((id) => list.some((i) => i.id === id) && !state.inventory.includes(id)).length;
+      return `<button type="button" class="shop-cat" data-action="shop-filter" data-slot="${k}">
+        <span class="cat-art">${show ? itemPreviewSVG(show) : '<span class="cat-icon">✨</span>'}</span>
+        <span class="cat-name">${sl.icon} ${sl.label}</span>
+        <span class="cat-count">${owned} / ${list.length} owned</span>
+        ${onSale ? `<span class="cat-sale">🏷️ ${onSale} on sale</span>` : ''}
+      </button>`;
+    }).join('');
+    $('#shop-filters').className = 'shop-cats';
+    $('#shop-filters').innerHTML = cats;
+    // Featured Discount: this week's sale
+    const sale = weeklySale();
+    const items = sale.picks.map(itemById).filter(Boolean);
+    const left = Math.max(1, Math.ceil((weekEnd().getTime() - Date.now()) / 864e5));
+    $('#shop-grid').className = 'shop-feature';
+    $('#shop-grid').innerHTML = `
+      <div class="feature-head">
+        <div><div class="feature-title">🏷️ Featured Discount</div>
+          <div class="feature-sub">New deals every Monday · ${left} day${left === 1 ? '' : 's'} left</div></div>
+      </div>
+      <div class="shop-grid">${items.map(shopCard).join('')}</div>`;
+    return;
+  }
+
+  // One category (or everything)
+  const label = shopFilter === 'all' ? '✨ All Items' : `${SLOTS[shopFilter].icon} ${SLOTS[shopFilter].label}`;
+  $('#shop-filters').className = 'shop-cathead';
+  $('#shop-filters').innerHTML = `
+    <button type="button" class="chip-btn" data-action="shop-filter" data-slot="home">← Shop</button>
+    <div class="cathead-title">${label}</div>
+    <div class="cathead-chips">${[['all', { icon: '✨', label: 'All' }], ...Object.entries(SLOTS)].map(([k, sl]) =>
+      `<button class="chip-btn ${shopFilter === k ? 'sel' : ''}" data-action="shop-filter" data-slot="${k}" aria-label="${sl.label}">${sl.icon}</button>`).join('')}</div>`;
+  $('#shop-grid').className = 'shop-grid';
+  $('#shop-grid').innerHTML = ITEMS.filter((i) => visible(i) && (shopFilter === 'all' || i.slot === shopFilter))
+    .sort(sortItems).map(shopCard).join('');
+}
+
+function shopCard(item) {
+  const rar = RARITY[item.rarity];
+  const off = saleOff(item);
+  return `
       <div class="shop-item ${shopPreview === item.id ? 'previewing' : ''}" data-rarity="${item.rarity}"
         style="--rarity:${rar.color}" data-action="shop-preview" data-id="${item.id}">
+        ${off && !state.inventory.includes(item.id) ? `<span class="sale-badge">-${off}%</span>` : ''}
+        <button type="button" class="item-peek" data-action="item-preview" data-id="${item.id}" aria-label="Preview ${esc(item.name)} on your hero">👁 Preview</button>
         <div class="shop-art">${itemPreviewSVG(item)}</div>
         <div class="shop-name">${item.name}</div>
         <div class="shop-rarity">${rar.label} ${SLOTS[item.slot].label}</div>
         <div class="shop-desc">${item.desc}</div>
         <div class="shop-power">${itemText(item)}</div>
         ${item.slot === 'pet' ? '<div class="shop-egg">🥚 Hatches from an egg and grows as you quest</div>' : ''}
-        ${btn}
+        ${shopBtn(item)}
       </div>`;
-  }).join('');
+}
+
+// The buy / equip button for an item (shop card and the preview window)
+function shopBtn(item) {
+  const rar = RARITY[item.rarity];
+  const owned = state.inventory.includes(item.id);
+  const equipped = state.equip[item.slot] === item.id;
+  const check = canBuy(item);
+  let btn;
+  {
+    if (equipped)                btn = `<button class="btn shop-btn equipped" data-action="toggle-equip" data-id="${item.id}">✓ Equipped</button>`;
+    else if (owned)              btn = `<button class="btn shop-btn" data-action="toggle-equip" data-id="${item.id}">Equip</button>`;
+    else if (check.why === 'boss')  btn = `<button class="btn shop-btn relic-lock" disabled>💀 Boss drop only</button>`;
+    else if (check.why === 'level') btn = `<button class="btn shop-btn" disabled>🔒 Level ${rar.level}</button>`;
+    else if (check.why === 'gold')  btn = `<button class="btn shop-btn" disabled>🪙 ${priceTag(item)}</button>`;
+    else                         btn = `<button class="btn btn-gold shop-btn" data-action="buy" data-id="${item.id}">Buy 🪙 ${priceTag(item)}</button>`;
+  }
+  return btn;
+}
+
+/* Item preview: a big look at your hero wearing an item, next to how you look now.
+   Opened from 👁 Preview on shop cards and from your equipment slots (Hero tab). */
+function openItemPreview(id) {
+  const item = itemById(id);
+  if (!item) return;
+  const rar = RARITY[item.rarity];
+  const slot = SLOTS[item.slot];
+  const cur = itemById(state.equip[item.slot]);
+  const wearing = cur && cur.id === item.id;
+  const withIt = { ...state.equip, [item.slot]: item.id };
+  const without = { ...state.equip, [item.slot]: wearing ? null : state.equip[item.slot] };
+  const d = kindDialog('item-preview', `
+    <div class="ip-head" style="--rarity:${rar.color}">
+      <div class="ip-name">${esc(item.name)}</div>
+      <div class="ip-rarity">${rar.label} ${slot.icon} ${slot.label}</div>
+    </div>
+    <div class="ip-compare">
+      <figure><div class="ip-av">${avatarSVG(state.avatar, without, { cls: 'idle' })}</div>
+        <figcaption>${wearing ? 'Without it' : cur ? `Now: ${esc(cur.name)}` : 'Now'}</figcaption></figure>
+      <figure class="ip-with" style="--rarity:${rar.color}"><div class="ip-av">${avatarSVG(state.avatar, withIt, { cls: 'idle' })}</div>
+        <figcaption>${wearing ? 'Wearing it ✓' : 'With it'}</figcaption></figure>
+    </div>
+    <div class="ip-art">${itemPreviewSVG(item)}</div>
+    <p class="ip-desc">${item.desc}</p>
+    <p class="ip-power">${itemText(item)}</p>
+    ${item.slot === 'pet' ? '<p class="hint">🥚 Pets hatch from an egg and grow as you quest. The preview shows it fully grown.</p>' : ''}
+    <div class="actions">
+      <button type="button" class="btn" data-action="kind-close" data-dialog="item-preview">Close</button>
+      ${shopBtn(item)}
+    </div>`);
+  d.classList.add('item-preview');
 }
 
 function renderLookOptions() {
@@ -1584,9 +1946,12 @@ function floatText(text, x, y, cls = '') {
   const s = document.createElement('span');
   s.className = `float-text ${cls}`;
   s.textContent = text;
-  s.style.left = `${x}px`;
   s.style.top = `${y}px`;
   document.body.appendChild(s);
+  // Keep it on screen: the text is centred on x, so near the left edge (where the
+  // quest checkboxes are) it used to hang off the side. 1.15 = its biggest pop.
+  const half = (s.offsetWidth * 1.15) / 2 + 8;
+  s.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`;
   s.addEventListener('animationend', () => s.remove());
 }
 
@@ -1618,7 +1983,7 @@ function sizeCanvas() {
 }
 
 function burst(x, y, { count = 40, colors = ['#f2c14e'], power = 8 } = {}) {
-  if (reducedMotion) count = Math.min(count, 8);
+  if (reducedMotion || state.settings.calm) count = Math.min(count, reducedMotion ? 8 : 6); // calm mode (kind.js)
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = power * (0.35 + Math.random() * 0.8);
@@ -1755,15 +2120,19 @@ function playSound(kind) {
    ========================================================== */
 let currentView = 'quests';
 
+// Boss and Descent share one tab (a switch at the top picks which); the tab remembers the last one
+let dungeonSeg = 'boss';
 function switchView(view) {
+  if (view === 'boss' && dungeonSeg === 'dungeon' && currentView !== 'boss' && currentView !== 'dungeon') view = 'dungeon';
+  if (view === 'boss' || view === 'dungeon') dungeonSeg = view;
   currentView = view;
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
-  $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
+  $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === (view === 'dungeon' ? 'boss' : view)));
   $('#fab').hidden = view !== 'quests';
   if (view === 'dungeon' && typeof renderDescent === 'function') renderDescent();
   if (view === 'quests') fitQuestTags(); // sizes can only be measured while it's showing
   if (view === 'shop') $('#shopkeeper').innerHTML = `<span class="sys-label">SHOP:</span> ${esc(pick(QUIPS.shopkeeper))}`;
-  if (view !== 'shop' && shopPreview) { shopPreview = null; renderShop(); }
+  if (view !== 'shop' && (shopPreview || shopFilter !== 'home')) { shopPreview = null; shopFilter = 'home'; renderShop(); } // the shop opens on its front page
   scrollTo({ top: 0 });
 }
 
@@ -1817,10 +2186,11 @@ document.addEventListener('click', (e) => {
     case 'boss-strike':    strikeBossStep(id); break;
     case 'boss-retreat':   retreatBoss(); break;
     // shop
-    case 'shop-filter':    shopFilter = btn.dataset.slot; renderShop(); break;
+    case 'shop-filter':    shopFilter = btn.dataset.slot; renderShop(); $('#shop-filters').scrollIntoView({ block: 'start', behavior: 'smooth' }); break;
     case 'shop-preview':   shopPreview = shopPreview === id ? null : id; renderShop(); break;
-    case 'buy':            buyItem(id); break;
-    case 'toggle-equip':   toggleEquip(id); break;
+    case 'buy':            buyItem(id); if ($('#item-preview')?.open) openItemPreview(id); break;
+    case 'toggle-equip':   toggleEquip(id); if ($('#item-preview')?.open) openItemPreview(id); break;
+    case 'item-preview':   openItemPreview(id); break;
     case 'new-goal':       $('#goal-dialog').showModal(); break;
     case 'goto-shop':      shopFilter = btn.dataset.slot; switchView('shop'); renderShop(); break;
     // avatar
@@ -1895,7 +2265,16 @@ $('#quest-form').addEventListener('submit', (e) => {
     difficulty: f.get('difficulty'),
     repeat: f.get('repeat'),
     due: dueRaw ? new Date(dueRaw).getTime() : null,
+    steps: Math.max(1, Math.min(10, parseInt(f.get('steps'), 10) || 1)),
+    chunk: String(f.get('chunk') || '').trim().slice(0, 24),
+    note: String(f.get('note') || '').trim().slice(0, 140),
   };
+  if (f.get('steps') === 'list') { // a checklist: one named step per line
+    const names = String(f.get('steplist') || '').split('\n').map((t) => t.trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+    fields.steps = names.length > 1 ? names.length : 1;
+    fields.stepNames = names.length > 1 ? names : undefined;
+    fields.chunk = '';
+  }
   if (editingQuestId) editQuest(editingQuestId, fields);
   else addQuest(fields);
   editingQuestId = null;
@@ -1903,6 +2282,7 @@ $('#quest-form').addEventListener('submit', (e) => {
   $('#diff-select').value = 'easy';
   $('#repeat-select').value = 'none';
   $('#due-wrap').hidden = false;
+  syncChunkFields();
   $('#quest-dialog').close();
 });
 
@@ -2009,3 +2389,17 @@ Promise.all([loadCustomAvatarArt(), loadCustomBossArt()])
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.()) {
   navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW failed', err));
 }
+
+/* Switches at the top of the Dungeon tab (Boss / Descent) and the Hero tab (Hero / Friends) */
+function showHeroSeg(seg) {
+  $('#hero-sheet').hidden = seg !== 'sheet';
+  $('#hero-friends').hidden = seg !== 'friends';
+  $$('#hero-seg button').forEach((b) => b.classList.toggle('sel', b.dataset.seg === seg));
+  if (seg === 'friends' && typeof renderFriends === 'function') renderFriends();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-action="dungeon-seg"], [data-action="hero-seg"]');
+  if (!b) return;
+  if (b.dataset.action === 'dungeon-seg') switchView(b.dataset.seg);
+  else showHeroSeg(b.dataset.seg);
+});

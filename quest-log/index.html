@@ -97,6 +97,10 @@
       <!-- ===== WEEKLY BOSS ===== -->
       <section id="view-boss" class="view">
         <h2>Weekly Boss</h2>
+        <div class="seg" id="dgn-seg-b">
+          <button type="button" class="sel" data-action="dungeon-seg" data-seg="boss">👹 Weekly Boss</button>
+          <button type="button" data-action="dungeon-seg" data-seg="dungeon">🕳️ The Descent</button>
+        </div>
         <div class="week-mod"></div>
         <p class="subtitle" id="boss-week"></p>
         <div id="boss-root"></div>
@@ -107,6 +111,10 @@
       <!-- ===== DUNGEON ===== -->
       <section id="view-dungeon" class="view">
         <h2>The Descent</h2>
+        <div class="seg" id="dgn-seg-d">
+          <button type="button" data-action="dungeon-seg" data-seg="boss">👹 Weekly Boss</button>
+          <button type="button" class="sel" data-action="dungeon-seg" data-seg="dungeon">🕳️ The Descent</button>
+        </div>
         <p class="subtitle">Go one floor deeper each day you complete a quest.</p>
         <div id="descent" class="panel descent"></div>
       </section>
@@ -114,6 +122,11 @@
       <!-- ===== HERO ===== -->
       <section id="view-hero" class="view">
         <h2>Character Sheet</h2>
+        <div class="seg" id="hero-seg">
+          <button type="button" class="sel" data-action="hero-seg" data-seg="sheet">🧙 Hero</button>
+          <button type="button" data-action="hero-seg" data-seg="friends">👥 Friends<span class="seg-dot" id="friends-dot" hidden></span></button>
+        </div>
+        <div id="hero-sheet">
         <div class="panel hero-display">
           <div class="hero-avatar" id="hero-avatar"></div>
           <button class="btn btn-gold" data-action="open-customize">🎨 Customize Look</button>
@@ -140,6 +153,11 @@
         <div id="skill-tree" class="panel skill-tree"></div>
         <h3 class="section">Crawl Records</h3>
         <div class="records" id="records"></div>
+        </div>
+        <div id="hero-friends" hidden>
+          <p class="subtitle">Add friends with a code, then send each other quests.</p>
+          <div id="friends" class="panel friends"></div>
+        </div>
       </section>
 
       <!-- ===== SHOP ===== -->
@@ -264,6 +282,31 @@
           </div>
         </div>
 
+        <h3 class="section">Comfort &amp; focus</h3>
+        <div class="panel" id="comfort-box">
+          <label class="checkline"><input type="checkbox" id="calm-toggle"> <span>🌙 Calm mode: fewer flashes, shakes and fireworks</span></label>
+          <label class="checkline"><input type="checkbox" id="gentle-toggle"> <span>🌱 Gentle wording: no skulls or guilt for late quests</span></label>
+          <label class="checkline"><input type="checkbox" id="top3-toggle"> <span>🎯 Show only my top 3 quests (the rest are one tap away)</span></label>
+          <label class="field comfort-field"><span>💸 Deadline penalties</span>
+            <select id="penalty-select">
+              <option value="normal">Normal: late fee, late quests pay less, deadline curse</option>
+              <option value="gentle">Gentle: all penalties halved</option>
+              <option value="off">Off: no penalties for missed deadlines</option>
+            </select>
+          </label>
+          <label class="field comfort-field"><span>⏰ Time-check buzz during timers</span>
+            <select id="timecheck-select">
+              <option value="0">Off</option>
+              <option value="5">Every 5 minutes</option>
+              <option value="10">Every 10 minutes</option>
+              <option value="15">Every 15 minutes</option>
+            </select>
+          </label>
+          <div class="field-label">🛌 Rest days (your streak doesn't break on these)</div>
+          <div class="day-chips" id="rest-days"></div>
+          <p class="hint" id="freeze-info"></p>
+        </div>
+
         <h3 class="section">Game</h3>
         <div class="panel">
           <label class="checkline"><input type="checkbox" id="sound-toggle"> <span>Sound effects</span></label>
@@ -316,8 +359,7 @@
 
   <nav class="tabs">
     <button class="tab active" data-view="quests"><span>📜</span>Quests</button>
-    <button class="tab" data-view="boss"><span>👹</span>Boss</button>
-    <button class="tab" data-view="dungeon"><span>🕳️</span>Dungeon</button>
+    <button class="tab" data-view="boss"><span>👹</span>Dungeon</button>
 
     <button class="tab" data-view="hero"><span>🧙</span>Hero</button>
     <button class="tab" data-view="shop"><span>💰</span>Shop</button>
@@ -329,6 +371,9 @@
   <dialog id="quest-dialog">
     <form id="quest-form" method="dialog">
       <h2 id="quest-dialog-title">New Quest</h2>
+      <label class="field template-field" id="template-wrap"><span>📋 Quick pick (optional)</span>
+        <select id="template-select"><option value="">Choose a ready-made quest…</option></select>
+      </label>
       <label class="field"><span>Quest</span>
         <input name="title" type="text" maxlength="80" required placeholder="e.g. Slay the laundry pile" autocomplete="off">
       </label>
@@ -336,6 +381,30 @@
         <label class="field"><span>Stat trained</span><select name="stat" class="stat-select"></select></label>
         <label class="field"><span>Difficulty</span><select name="difficulty" id="diff-select"></select></label>
       </div>
+      <div class="chunk-row">
+        <label class="field"><span>🧩 Do it in chunks?</span>
+          <select name="steps" id="steps-select">
+            <option value="1">No, all at once</option>
+            <option value="2">2 chunks</option><option value="3">3 chunks</option><option value="4">4 chunks</option>
+            <option value="5">5 chunks</option><option value="6">6 chunks</option><option value="8">8 chunks</option>
+            <option value="10">10 chunks</option>
+            <option value="list">☑️ Checklist (name each step)</option>
+          </select>
+        </label>
+        <label class="field" id="chunk-wrap" hidden><span>Each chunk</span>
+          <input name="chunk" type="text" maxlength="24" placeholder="e.g. 15 min" autocomplete="off">
+        </label>
+      </div>
+      <div id="steplist-wrap" hidden>
+        <label class="field"><span>Steps, one per line</span>
+          <textarea name="steplist" rows="4" maxlength="800" placeholder="Clear the counters&#10;Load the dishwasher&#10;Wipe the stove"></textarea>
+        </label>
+        <button type="button" class="chip-btn breakdown-btn" data-action="break-down">🪄 Break it down for me</button>
+      </div>
+      <p class="field-hint" id="chunk-hint" hidden>Tick off one chunk at a time. Each pays a share of the XP, and the last one rolls the dice.</p>
+      <label class="field" id="note-wrap" hidden><span>📝 Where I left off (optional)</span>
+        <input name="note" type="text" maxlength="140" placeholder="e.g. stopped at the pantry shelves" autocomplete="off">
+      </label>
       <label class="field"><span>Repeats</span>
         <select name="repeat" id="repeat-select">
           <option value="none">Once (one-time quest)</option>
@@ -604,6 +673,8 @@
   <script src="bosses.js"></script>
   <script src="wordfilter.js"></script>
   <script src="app.js"></script>
+  <script src="templates.js"></script>
+  <script src="kind.js"></script>
   <script src="play.js"></script>
   <script src="world.js"></script>
   <script src="skills.js"></script>
@@ -613,6 +684,7 @@
   <script src="cloud.js"></script>
   <script src="leaderboard.js"></script>
   <script src="social.js"></script>
+  <script src="friends.js"></script>
   <script src="watch.js"></script>
   <script src="gate.js"></script>
 </body>

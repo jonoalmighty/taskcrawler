@@ -12,6 +12,7 @@ import org.json.JSONObject;
  * Everything the watch remembers:
  *  - "state":   the latest hero + quests the phone sent (see watch.js, watchData())
  *  - "done":    quests ticked on the watch that the phone hasn't applied yet
+ *  - "steps":   chunks ticked on the watch that the phone hasn't applied yet ({id: {n, at}})
  *  - "adds":    quests spoken on the watch that the phone hasn't added yet
  *  - "outbox":  actions waiting to be delivered to the phone (no phone nearby)
  */
@@ -47,7 +48,58 @@ final class Store {
             JSONObject a = adds.optJSONObject(i);
             if (a != null && now - a.optLong("at") < KEEP_MS && !hasQuest(quests, null, a.optString("title"))) keepAdds.put(a);
         }
-        prefs(c).edit().putString("done", keepDone.toString()).putString("adds", keepAdds.toString()).apply();
+        // steps: keep only chunks the phone hasn't counted yet
+        JSONObject steps = obj(c, "steps"), keepSteps = new JSONObject();
+        for (java.util.Iterator<String> it = steps.keys(); it.hasNext(); ) {
+            String id = it.next();
+            JSONObject st = steps.optJSONObject(id);
+            JSONObject q = quest(quests, id);
+            if (st != null && q != null && now - st.optLong("at") < KEEP_MS && q.optInt("stepsDone") < st.optInt("n")) {
+                try { keepSteps.put(id, st); } catch (Exception ignored) { }
+            }
+        }
+        prefs(c).edit().putString("done", keepDone.toString()).putString("adds", keepAdds.toString())
+            .putString("steps", keepSteps.toString()).apply();
+    }
+
+    private static JSONObject quest(JSONArray quests, String id) {
+        if (quests == null) return null;
+        for (int i = 0; i < quests.length(); i++) {
+            JSONObject q = quests.optJSONObject(i);
+            if (q != null && id.equals(q.optString("id"))) return q;
+        }
+        return null;
+    }
+
+    /** A chunk of a step-by-step quest ticked here: n = chunks done now. */
+    static synchronized void markStep(Context c, String id, int n) {
+        JSONObject steps = obj(c, "steps");
+        try { steps.put(id, new JSONObject().put("n", n).put("at", System.currentTimeMillis())); } catch (Exception ignored) { }
+        prefs(c).edit().putString("steps", steps.toString()).apply();
+    }
+
+    /** Chunks done, counting ones ticked here that the phone hasn't seen yet. */
+    static int stepsDone(Context c, JSONObject q) {
+        JSONObject st = obj(c, "steps").optJSONObject(q.optString("id"));
+        return Math.max(q.optInt("stepsDone"), st == null ? 0 : st.optInt("n"));
+    }
+
+    /** When the quest (or its next chunk) can be struck: the phone's time, or our own chunk wait. */
+    static long readyAt(Context c, JSONObject q) {
+        long at = q.optLong("ready");
+        JSONObject st = obj(c, "steps").optJSONObject(q.optString("id"));
+        if (st != null) at = Math.max(at, st.optLong("at") + Math.max(1, chunkMinutes(q.optString("chunk"))) * 60_000L);
+        return at;
+    }
+
+    /** Same as chunkMinutes() in the app: "15 min" → 15, "1 hour" → 60. */
+    static long chunkMinutes(String label) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("(\\d+(?:\\.\\d+)?)\\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)\\b", java.util.regex.Pattern.CASE_INSENSITIVE)
+            .matcher(label == null ? "" : label);
+        if (!m.find()) return 0;
+        double n = Double.parseDouble(m.group(1));
+        return (long) Math.min(240, m.group(2).toLowerCase(Locale.ROOT).startsWith("h") ? n * 60 : n);
     }
 
     private static boolean hasQuest(JSONArray quests, String id, String title) {

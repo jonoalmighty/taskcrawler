@@ -190,7 +190,13 @@ function safeMember(id, m) {
   m = m && typeof m === 'object' ? m : {};
   return { id, name: typeof m.name === 'string' && m.name.trim() ? m.name.slice(0, 20) : 'Unknown Crawler',
     race: RACES[m.race] ? m.race : 'human', cls: CLASSES.includes(m.cls) || (m.cls === 'Creator' && isCreator(id)) ? m.cls : '',
-    level: Math.max(1, int(m.level, 500)), dmg: m.week === weekKey() ? int(m.dmg, 100000) : 0 };
+    level: Math.max(1, int(m.level, 500)), dmg: m.week === weekKey() ? int(m.dmg, 100000) : 0,
+    focus: Number.isFinite(m.focus) && m.focus > Date.now() && m.focus < Date.now() + 3 * 3600e3 ? m.focus : 0 };
+}
+// Body doubling: when your Focus Expedition or quest timer ends (0 = not focusing)
+function myFocusEnd() {
+  const ends = [state.focus && state.focus.end, state.qtimer && state.qtimer.end].filter((t) => t > Date.now());
+  return ends.length ? Math.max(...ends) : 0;
 }
 function raidState() {
   const d = RAID.doc;
@@ -203,8 +209,10 @@ function raidState() {
 
 function myMember() {
   const h = state.hero;
-  return { name: h.name.slice(0, 20), race: state.avatar.race, cls: h.cls, level: h.level,
+  const m = { name: h.name.slice(0, 20), race: state.avatar.race, cls: h.cls, level: h.level,
     dmg: Math.min(100000, Math.floor(state.raid.dmg)), week: state.raid.week };
+  if (!RAID.noFocus) m.focus = Math.floor(myFocusEnd()); // older Firestore rules don't allow it: see publishRaid
+  return m;
 }
 
 // Quest done (or undone): your share of damage
@@ -232,7 +240,18 @@ async function publishRaid() {
   try {
     await partyDoc(state.raid.code).update({ [`members.${CLOUD.user.uid}`]: { ...m, at: serverTime() } });
     RAID.lastSent = key;
-  } catch (err) { console.warn('Raid update failed', err); }
+    RAID.focusFails = 0;
+  } catch (err) {
+    // Firestore rules from before body doubling reject the "focus" field. One refusal can just be
+    // "too soon after the last update", so only after two in a row do we stop sending it.
+    if (!RAID.noFocus && 'focus' in m && /permission/i.test(String(err && (err.code || err.message)))) {
+      RAID.focusFails = (RAID.focusFails || 0) + 1;
+      if (RAID.focusFails >= 2) RAID.noFocus = true;
+      scheduleRaidPublish();
+      return;
+    }
+    console.warn('Raid update failed', err);
+  }
 }
 
 function watchParty() {
@@ -395,8 +414,13 @@ function renderRaid() {
     </div>
     <ul class="raid-members">${top.map((m) => `
       <li class="${m.id === CLOUD.user.uid ? 'me' : ''}"><span class="rm-name">${esc(m.id === CLOUD.user.uid ? m.name : displayName(m.name))}${creatorBadge(m.id)}</span>
-        <span class="rm-cls">Lv ${m.level} ${esc(m.cls)}</span>
+        <span class="rm-cls">Lv ${m.level} ${esc(m.cls)}${m.focus ? ` · <span class="rm-focus">🕯️ focusing, ${Math.max(1, Math.round((m.focus - Date.now()) / 6e4))}m left</span>` : ''}</span>
         <span class="rm-bar"><span style="width:${(m.dmg / maxDmg) * 100}%"></span></span><b class="rm-dmg">${m.dmg}</b></li>`).join('')}</ul>
+    ${(() => {
+      const others = r.members.filter((m) => m.focus && m.id !== CLOUD.user.uid);
+      return others.length ? `<div class="body-double">👥 ${others.map((m) => esc(displayName(m.name))).join(', ')} ${others.length === 1 ? 'is' : 'are'} focusing right now.
+        ${myFocusEnd() ? '<b>You\'re focusing together.</b>' : '<button type="button" class="chip-btn" data-action="focus-join">🕯️ Focus with them</button>'}</div>` : '';
+    })()}
     <p class="hint">Quests hit the raid boss too: Trivial 5 · Easy 10 · Medium 20 · Hard 35 · Deadly 50 (crits double). Each weekly-boss attack adds ${RAID_STEP_DMG}.</p>
     ${RAID.error ? `<p class="hint">${esc(RAID.error)}</p>` : ''}
     <button type="button" class="btn raid-leave" data-action="raid-leave">Leave party</button>`;
@@ -418,6 +442,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'raid-create') createParty();
   else if (a === 'raid-join') joinParty();
   else if (a === 'raid-leave') leaveParty();
+  else if (a === 'focus-join') { openFocusScreen(); toast('🕯️ Pick a length. Your party will see you working alongside them.'); }
   else if (a === 'raid-share') shareParty();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'raid-code') joinParty(); });

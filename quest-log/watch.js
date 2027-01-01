@@ -28,6 +28,8 @@ function watchData() {
       id: q.id, title: q.title.slice(0, 80), stat: q.stat, icon: STATS[q.stat].icon,
       diff: DIFFICULTIES[q.difficulty].label, xp: DIFFICULTIES[q.difficulty].xp,
       due: q.due && !q.daily ? q.due : 0, daily: !!q.daily,
+      ready: readyIn(q) > 0 ? questReadyAt(q) : 0, // fair-play wait: the watch shows a lock until then
+      steps: q.steps > 1 ? q.steps : 0, stepsDone: q.stepsDone || 0, chunk: q.chunk || '',
     })),
     boss: b ? { name: bossDef(b.key).name, icon: bossDef(b.key).icon, status: b.status, hp: Math.round(bossHpPct(b)) } : null,
     at: Date.now(),
@@ -68,7 +70,12 @@ async function applyWatchActions() {
   watchBusy = true;
   try {
     const res = await NativeWatch.takePending();
-    const actions = (res && Array.isArray(res.actions) ? res.actions : []).filter((a) => a && typeof a === 'object');
+    // Strikes that arrived before their quest was ready wait in localStorage and are tried again
+    let held = [];
+    try { held = JSON.parse(localStorage.getItem('tc-watch-held') || '[]'); } catch (e) { held = []; }
+    const fresh = (res && Array.isArray(res.actions) ? res.actions : []).filter((a) => a && typeof a === 'object');
+    const actions = held.concat(fresh);
+    const hold = [];
     if (!actions.length) return;
     let added = 0, done = 0;
     for (const a of actions.filter((x) => x.type === 'add' && typeof x.title === 'string')) {
@@ -80,11 +87,16 @@ async function applyWatchActions() {
     }
     if (added) { save(); render(); }
     const completes = actions.filter((x) => x.type === 'complete' && typeof x.id === 'string');
-    if (completes.length || added) {
-      toast(`⌚ From your watch: ${[completes.length && `${completes.length} quest${completes.length > 1 ? 's' : ''} struck`, added && `${added} added`].filter(Boolean).join(', ')}`);
+    const ready = completes.filter((a) => {
+      const q = state.quests.find((x) => x.id === a.id);
+      if (q && !q.done && readyIn(q) > 0) { if (Date.now() - (Number(a.at) || 0) < 864e5) hold.push(a); return false; }
+      return true;
+    });
+    if (ready.length || added) {
+      toast(`⌚ From your watch: ${[ready.length && `${ready.length} quest${ready.length > 1 ? 's' : ''} struck`, added && `${added} added`].filter(Boolean).join(', ')}`);
     }
-    if (completes.length && currentView !== 'quests') switchView('quests');
-    for (const a of completes) {
+    if (ready.length && currentView !== 'quests') switchView('quests');
+    for (const a of ready) {
       const q = state.quests.find((x) => x.id === a.id);
       if (!q || q.done) continue;
       render();
@@ -97,6 +109,7 @@ async function applyWatchActions() {
       done++;
       await wait(1400);
     }
+    localStorage.setItem('tc-watch-held', JSON.stringify(hold));
   } catch (err) {
     console.warn('Watch sync failed', err);
   } finally {

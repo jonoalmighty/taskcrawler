@@ -34,7 +34,9 @@ import org.json.JSONObject;
  * The watch app's one screen: your hero at the top, then your open quests.
  * Tap a quest to open a "Strike it?" prompt with big ✓ / ✕ buttons, so a brush
  * of the sleeve doesn't complete anything. The phone app rolls the dice and hands
- * out the rewards the next time it is open. "Add quest" takes voice or keyboard.
+ * out the rewards the next time it is open. The round + button at the bottom
+ * adds a quest by voice or keyboard. Step-by-step quests tick one chunk at a
+ * time, and brand-new quests show a lock until the app's fair-play wait is over.
  */
 public class MainActivity extends Activity {
     static final int GOLD = 0xFFF2C14E, TEXT = 0xFFF1E7D3, MUTED = 0xFFA8977E, PANEL = 0xFF241A12, EDGE = 0xFF5A4A36,
@@ -44,7 +46,7 @@ public class MainActivity extends Activity {
     private WearableRecyclerView list;
     private TextView burst;
     private LinearLayout confirm;
-    private TextView confirmTitle;
+    private TextView confirmTitle, confirmAsk;
     private final Adapter adapter = new Adapter();
     private final Handler main = new Handler(Looper.getMainLooper());
     private JSONObject pending; // quest shown in the "Strike it?" prompt
@@ -72,6 +74,26 @@ public class MainActivity extends Activity {
         burst.setShadowLayer(12, 0, 0, 0xFFFF9F43);
         burst.setBackgroundColor(0xCC0B0806);
         burst.setVisibility(View.GONE);
+        // Round "+" button, always in reach at the bottom of the screen
+        TextView plus = new TextView(this);
+        plus.setText("+");
+        plus.setGravity(Gravity.CENTER);
+        plus.setTextColor(0xFF2A1A05);
+        plus.setTypeface(Typeface.DEFAULT_BOLD);
+        plus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        plus.setIncludeFontPadding(false);
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setShape(GradientDrawable.OVAL);
+        pbg.setColor(GOLD);
+        pbg.setStroke(dp(2), 0xFF0B0806);
+        plus.setBackground(pbg);
+        plus.setElevation(dp(4));
+        plus.setContentDescription("Add quest");
+        plus.setOnClickListener(v -> addQuest());
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        plp.bottomMargin = dp(6);
+        root.addView(plus, plp);
+
         buildConfirm(root);
         root.addView(burst, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -85,19 +107,34 @@ public class MainActivity extends Activity {
         PhoneLink.pull(this, this::refresh); // in case an update arrived while we were closed
         PhoneLink.flush(this);
         list.requestFocus(); // lets the crown / bezel scroll the list
+        main.postDelayed(ticker, 30_000);
     }
+
+    // Every 30 s: "Ready in…" locks count down and open up
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() { refresh(); main.postDelayed(this, 30_000); }
+    };
 
     @Override
     protected void onPause() {
         super.onPause();
         PhoneDataService.onUpdate = null;
+        main.removeCallbacks(ticker);
     }
 
     private void refresh() { adapter.load(); }
 
     /* ---------- actions ---------- */
     private void tapQuest(JSONObject q) {
+        long wait = Store.readyAt(this, q) - System.currentTimeMillis();
+        if (wait > 0) {
+            buzz(30);
+            showBurst("⏳\nStill forming\nReady in " + left(wait));
+            return;
+        }
         pending = q;
+        int steps = q.optInt("steps"), done = Store.stepsDone(this, q);
+        confirmAsk.setText(steps > 1 ? (done + 1 < steps ? "Finish chunk " + (done + 1) + " of " + steps + "?" : "Finish the last chunk?") : "Strike this quest?");
         confirmTitle.setText(q.optString("title"));
         confirm.setAlpha(0f);
         confirm.setVisibility(View.VISIBLE);
@@ -116,11 +153,13 @@ public class MainActivity extends Activity {
         closeConfirm();
         if (q == null) return;
         String id = q.optString("id");
-        Store.markDone(this, id);
+        int steps = q.optInt("steps"), done = Store.stepsDone(this, q);
+        boolean chunk = steps > 1 && done + 1 < steps;
+        if (chunk) Store.markStep(this, id, done + 1); else Store.markDone(this, id);
         try { PhoneLink.send(this, new JSONObject().put("type", "complete").put("id", id).put("at", System.currentTimeMillis())); }
         catch (Exception ignored) { }
-        buzz(70);
-        showBurst("⚔️\n+" + q.optInt("xp") + " XP\nQuest complete!");
+        buzz(chunk ? 40 : 70);
+        showBurst(chunk ? "🧩\nChunk " + (done + 1) + " of " + steps + "\ndone!" : "⚔️\n+" + q.optInt("xp") + " XP\nQuest complete!");
         refresh();
         TileService.getUpdater(this).requestUpdate(QuestTileService.class);
     }
@@ -142,9 +181,9 @@ public class MainActivity extends Activity {
         confirm.setClickable(true); // swallow taps so the list behind can't be hit
         confirm.setVisibility(View.GONE);
 
-        TextView ask = text("Strike this quest?", 13, MUTED, false, 1);
-        ask.setGravity(Gravity.CENTER);
-        confirm.addView(ask, new LinearLayout.LayoutParams(-1, -2));
+        confirmAsk = text("Strike this quest?", 13, MUTED, false, 1);
+        confirmAsk.setGravity(Gravity.CENTER);
+        confirm.addView(confirmAsk, new LinearLayout.LayoutParams(-1, -2));
         confirmTitle = text("", 16, TEXT, true, 3);
         confirmTitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
@@ -238,11 +277,10 @@ public class MainActivity extends Activity {
                 rows.add(new Object[]{QUEST, q});
                 shown++;
             }
-            rows.add(new Object[]{ADD, null});
             String note;
             if (state == null) note = "Open TaskCrawler on your phone to send your quests here.";
             else if (shown == 0) note = "No open quests. The dungeon is quiet… for now.";
-            else note = "Tap a quest to strike it. Rewards land on your phone.";
+            else note = "Tap a quest to strike it. Tap + to add one. Rewards land on your phone.";
             rows.add(new Object[]{NOTE, note});
             notifyDataSetChanged();
         }
@@ -291,7 +329,7 @@ public class MainActivity extends Activity {
                 default: {
                     TextView t = text((String) row[1], 11, MUTED, false, 4);
                     t.setGravity(Gravity.CENTER);
-                    box.setPadding(dp(8), dp(4), dp(8), dp(28));
+                    box.setPadding(dp(8), dp(4), dp(8), dp(64)); // room to scroll past the + button
                     box.addView(t, new LinearLayout.LayoutParams(-1, -2));
                 }
             }
@@ -338,11 +376,19 @@ public class MainActivity extends Activity {
         }
 
         private void bindQuest(LinearLayout box, JSONObject q) {
-            card(box, EDGE, PANEL);
+            long wait = Store.readyAt(MainActivity.this, q) - System.currentTimeMillis();
+            card(box, wait > 0 ? 0xFF3A3024 : EDGE, PANEL);
+            box.setAlpha(wait > 0 ? 0.7f : 1f);
             box.addView(text(q.optString("title"), 14, TEXT, true, 2));
             {
                 String meta = q.optString("icon") + " " + q.optString("stat") + " · " + q.optString("diff") + " · +" + q.optInt("xp") + " XP";
                 box.addView(text(meta, 11, MUTED, false, 1));
+                int steps = q.optInt("steps");
+                if (steps > 1) {
+                    String c = q.optString("chunk");
+                    box.addView(text("🧩 " + Store.stepsDone(MainActivity.this, q) + "/" + steps + " chunks" + (c.isEmpty() ? "" : " · " + c), 11, CYAN, false, 1));
+                }
+                if (wait > 0) box.addView(text("⏳ Ready in " + left(wait), 11, CYAN, false, 1));
                 long due = q.optLong("due");
                 if (due > 0) {
                     long ms = due - System.currentTimeMillis();

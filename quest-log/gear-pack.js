@@ -847,6 +847,39 @@ const GEAR_PACK = [
           <g class="pulse"><ellipse cx="-15" cy="-20" rx="1.8" ry="2.4" fill="#e040fb"/><ellipse cx="-9" cy="-20" rx="1.8" ry="2.4" fill="#e040fb"/></g>
           <circle cx="2" cy="-10" r=".9" fill="#fff"/><circle cx="8" cy="-6" r=".7" fill="#fff"/><circle cx="-3" cy="-5" r=".7" fill="#fff"/>
           <path d="M-8 -3 L-8 0 M8 -3 L8 0" stroke="#1a0033" stroke-width="3"/>` },
+  // Legendary: Mango the velociraptor. Blue scales, pink feathers, zero chill.
+  { id: 'mango_raptor', slot: 'pet', name: 'Mango', rarity: 'legendary', price: 3000, power: 36,
+    desc: 'A blue velociraptor with pink feathers. He is very appalled.',
+    svg: `<path d="M8 -17 Q20 -20 30 -27 Q24 -19 10 -12Z" fill="#1e88e5" stroke="#0d47a1" stroke-width="1.2"/>
+          <path d="M26 -25 Q33 -31 32 -22 Q35 -26 34 -19 Q30 -22 27 -21Z" fill="#ff80ab" stroke="#c2185b" stroke-width=".8"/>
+          <path d="M4 -10 L6 -3 L3 0 L9 0 M6 -3 L10 -1" stroke="#0d47a1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="2" cy="-15" rx="12" ry="8" fill="#2196f3" stroke="#0d47a1" stroke-width="1.2"/>
+          <ellipse cx="0" cy="-11" rx="8" ry="3.6" fill="#90caf9"/>
+          <path d="M-4 -21 L-1 -17 M2 -22 L5 -18 M8 -21 L10 -17" stroke="#0d47a1" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M-2 -22 Q-2 -28 2 -29 M4 -22 Q5 -28 9 -28 M-6 -21 Q-8 -27 -4 -29" stroke="#ff80ab" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M-22 -34 Q-23 -44 -18 -50 Q-17 -44 -15 -41 Q-14 -48 -8 -50 Q-10 -44 -10 -40 Q-6 -46 0 -45 Q-4 -39 -6 -33Z" fill="#ff4f9a" stroke="#c2185b" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M-18 -40 Q-17 -45 -17 -47 M-11 -39 Q-10 -45 -9 -47 M-7 -36 Q-4 -41 -2 -43" stroke="#ffb3cf" stroke-width="1" fill="none" stroke-linecap="round"/>
+          <path d="M-8 -18 Q-12 -26 -14 -31 L-8 -33 Q-5 -25 -2 -19Z" fill="#2196f3" stroke="#0d47a1" stroke-width="1.2"/>
+          <path d="M-10 -36 Q-18 -40 -27 -35 L-28 -31 Q-20 -30 -10 -29Z" fill="#2196f3" stroke="#0d47a1" stroke-width="1.2"/>
+          <path d="M-27 -31 Q-19 -28 -11 -30" stroke="#0d47a1" stroke-width="1" fill="none"/>
+          <path d="M-25 -31 l1 2 l1 -2 M-21 -30.4 l1 2 l1 -2 M-17 -30 l1 2 l1 -2" stroke="#fff" stroke-width=".8" fill="none"/>
+          <circle cx="-16" cy="-35" r="2.2" fill="#ffeb3b" stroke="#0d47a1" stroke-width=".6"/><circle cx="-16.4" cy="-35" r="1" fill="#111"/>
+          <g class="flap"><path d="M-6 -16 Q-12 -12 -14 -6 Q-9 -9 -5 -11Z" fill="#ff80ab" stroke="#c2185b" stroke-width=".8"/></g>
+          <path d="M-13 -7 l-2 2 M-12 -6 l-1 3" stroke="#0d47a1" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M-2 -10 L-4 -3 L-7 0 L-1 0 M-4 -3 L-1 -2" stroke="#1565c0" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M-7 0 Q-9 -3 -8 -5" stroke="#fff" stroke-width="1.2" fill="none"/>` },
+
+  // Body: Daddy Tax. White boxers covered in little red bombs.
+  { id: 'daddy_tax', slot: 'body', name: 'Daddy Tax', rarity: 'epic', price: 650, power: 15,
+    desc: 'White boxers covered in tiny red bombs. Payment is due. Payment is ALWAYS due.',
+    svg: `<path d="M70 158 H130 L128 193 Q114 196 102 193 L100 179 L98 193 Q86 196 72 193Z" fill="#fafafa" stroke="#bdbdbd" stroke-width="1.8"/>
+          <rect x="69" y="153" width="62" height="7" rx="3" fill="#fafafa" stroke="#bdbdbd" stroke-width="1.4"/>
+          <path d="M69 155.5 H131 M69 158 H131" stroke="#e53935" stroke-width="1.1"/>
+          <path d="M100 160 V176" stroke="#bdbdbd" stroke-width="1.1"/><circle cx="100" cy="165" r="1.2" fill="#bdbdbd"/><circle cx="100" cy="170" r="1.2" fill="#bdbdbd"/>
+          ${[[80, 168], [120, 168], [90, 177], [110, 177], [82, 187], [118, 187]].map(([x, y]) =>
+            `<g transform="translate(${x} ${y})"><circle r="4.8" fill="#e53935" stroke="#b71c1c" stroke-width=".6"/><circle cx="-1.6" cy="-1.6" r="1.3" fill="#ff8a80"/>
+             <rect x="-1.5" y="-6.6" width="3" height="2.2" fill="#424242"/><path d="M0 -6.6 Q2.4 -9.6 4.4 -8.6" stroke="#6d4c41" stroke-width="1" fill="none"/>
+             <circle cx="4.6" cy="-8.8" r="1.4" fill="#ffca28"/></g>`).join('')}` },
 ];
 
 ITEMS.push(...GEAR_PACK);

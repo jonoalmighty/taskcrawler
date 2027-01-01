@@ -100,12 +100,57 @@ service cloud.firestore {
                && request.resource.data.xp <= resource.data.xp + 5000));
     }
 
+    // Hero → Friends. friendCodes/<8-letter code> says whose code it is.
+    // Anyone signed in can look up a code they were given (no browsing the list).
+    match /friendCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.matches('^[A-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && okName(request.resource.data.name, 20)
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && okName(request.resource.data.name, 20)
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Friend notes and shared quests. Only the sender and the receiver can see one.
+    // The receiver can only change its status (accepted / declined / done).
+    match /inbox/{id} {
+      allow get, list: if signedIn()
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'kind', 'quest', 'status', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to.size() > 0
+        && request.resource.data.to.size() <= 128 && request.resource.data.to != request.auth.uid
+        && okName(request.resource.data.fromName, 20)
+        && request.resource.data.status == 'sent'
+        && request.resource.data.at == request.time
+        && ((request.resource.data.kind == 'friend' && !('quest' in request.resource.data))
+            || (request.resource.data.kind == 'quest'
+                && request.resource.data.quest is map
+                && request.resource.data.quest.keys().hasOnly(['title', 'stat', 'difficulty', 'due', 'steps', 'chunk', 'stepNames'])
+                && request.resource.data.quest.title is string
+                && request.resource.data.quest.title.size() >= 1 && request.resource.data.quest.title.size() <= 80));
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'declined', 'done'];
+      allow delete: if signedIn()
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+
     // Boss → Party Raid. parties/<6-letter code>. You can open a party only if
     // you know its code (no browsing the list). Max 6 members. Each member can
     // only add, change or remove THEIR OWN entry; damage can't jump by more
     // than 3,000 per update. The last member out deletes the party.
     function okMember(m, old) {
-      return m.keys().hasOnly(['name', 'race', 'cls', 'level', 'dmg', 'week', 'at'])
+      return m.keys().hasOnly(['name', 'race', 'cls', 'level', 'dmg', 'week', 'at', 'focus'])
+        && (!('focus' in m) || (m.focus is int && m.focus >= 0))
         && okName(m.name, 20) && okRace(m.race) && okCls(m.cls) && okLevel(m.level)
         && m.dmg is int && m.dmg >= 0 && m.dmg <= 100000
         && okWeek(m.week)
