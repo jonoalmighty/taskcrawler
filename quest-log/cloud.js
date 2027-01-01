@@ -394,6 +394,7 @@ async function deleteAccount() {
   try {
     if (CLOUD.unsub) { CLOUD.unsub(); CLOUD.unsub = null; }
     if (typeof removeCard === 'function') await removeCard(); // take the hero off the leaderboard too
+    if (typeof deleteSocialData === 'function') await deleteSocialData(); // friend code, shared quests, party, league (friends.js)
     await userDoc().delete();
     await CLOUD.user.delete();
     forgetLocalHero();

@@ -290,6 +290,14 @@ function openTip() {
   else window.open(TIP_URL, '_blank', 'noopener');
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-action="tip"]')) openTip(); });
+// The privacy policy lives on the website (the stores link to the same page)
+const PRIVACY_URL = 'https://dungeon-quest-log.netlify.app/privacy.html';
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-action="privacy"]')) return;
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform()) window.location.href = PRIVACY_URL; // opens in the phone's browser
+  else window.open(PRIVACY_URL, '_blank', 'noopener');
+});
 
 /* ---------- Wiring ---------- */
 document.addEventListener('click', (e) => {

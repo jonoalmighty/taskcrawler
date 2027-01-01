@@ -1525,3 +1525,17 @@ dialog.item-preview { width: min(440px, 94vw); }
 .shop-cat[data-slot="all"] { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 12px; padding: 12px; }
 .shop-cat[data-slot="all"] .cat-art { display: none; }
 .shop-cat .cat-art { height: 62px; }
+
+/* ---------- Party leader tools & reports ---------- */
+.raid-members li { position: relative; }
+.rm-crown { margin-right: 4px; }
+.rm-acts { display: inline-flex; gap: 2px; margin-left: auto; }
+.rm-act { font-size: .85rem; padding: 2px 6px; opacity: .75; }
+.rm-act:hover, .rm-act:focus { opacity: 1; }
+.raid-foot { display: flex; gap: 8px; }
+.raid-foot .btn { flex: 1; }
+.raid-disband { border-color: #c0392b; color: #ffb4a8; }
+#report-dialog textarea { width: 100%; resize: vertical; }
+.raid-members li { grid-template-columns: 1fr auto auto; grid-template-areas: 'name acts dmg' 'bar bar bar'; align-items: center; }
+.rm-acts { grid-area: acts; margin-left: 0; }
+.gate-privacy { margin-top: 10px; font-size: .8rem; text-align: center; }

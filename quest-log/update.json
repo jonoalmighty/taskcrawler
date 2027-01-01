@@ -1,14 +1,14 @@
 {
- "version": "0.67",
- "build": "af2b438f3abeaa2b",
- "builtAt": 1798845035028,
+ "version": "0.68",
+ "build": "dcbf18cef926afb3",
+ "builtAt": 1798845784307,
  "minNative": 4,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 120787,
-   "sha256": "bad6f3d444db7a27c67a913530cce6d53450a44bd75646e54487bfe6db98f84e"
+   "size": 123192,
+   "sha256": "d9e783a242560fa4df5a20ae6f77dcb5f5be020be9926ef50966ec99f41e9853"
   },
   {
    "path": "avatar/README.md",
@@ -1022,8 +1022,8 @@
   },
   {
    "path": "cloud.js",
-   "size": 24200,
-   "sha256": "23fad768e0142244748c367833c16820e14d0f19b25de62cd000ad7b8be78fea"
+   "size": 24333,
+   "sha256": "9239106ff96bc87c2e6c535b4247ae3e1253f15f19ddf989efe1012c0c0afec8"
   },
   {
    "path": "creator.js",
@@ -1042,8 +1042,8 @@
   },
   {
    "path": "friends.js",
-   "size": 18869,
-   "sha256": "3ed8d4156b201cf8fdbf38db99ca018d32703b60c7da45318996b9101bb95b5f"
+   "size": 23749,
+   "sha256": "35d43e60c1f05446ade68b900bd85781ac625bc2839022a7c3901bbfde7c6ca6"
   },
   {
    "path": "gate.js",
@@ -1072,8 +1072,8 @@
   },
   {
    "path": "index.html",
-   "size": 39016,
-   "sha256": "e0df7174e320e6c86cebda695eb3c4a337448b8e3805011e3b5d613380a865e1"
+   "size": 39304,
+   "sha256": "dde071231db35e10d74f5d36b8e57d9a8a85ae575bcaaf6e618345c964931bd6"
   },
   {
    "path": "kind.js",
@@ -1092,8 +1092,13 @@
   },
   {
    "path": "play.js",
-   "size": 14202,
-   "sha256": "120454af078fa377a4d1c1cadbbbec31f20368181af6f889eecc43def7ba3a23"
+   "size": 14686,
+   "sha256": "9164f541b1a15f16f4cfc7f4d680cb6bab48ee7466fb7384a0d8ec40526d15da"
+  },
+  {
+   "path": "privacy.html",
+   "size": 9211,
+   "sha256": "0ce68cf7c9b3a2418205093ac24734a6cd2ea051903547abb70c09cb8adfe1d3"
   },
   {
    "path": "reminders.js",
@@ -1107,8 +1112,8 @@
   },
   {
    "path": "social.js",
-   "size": 24369,
-   "sha256": "d51ccafdb802dddd37f5faecb7973cf6da976a24a290457b944d0bbe0713ca6d"
+   "size": 28106,
+   "sha256": "e1ab0c4eee2f7b72094c8ac305e731408a4bc33ea80047f4e4c024ff3bd8fdbf"
   },
   {
    "path": "sounds/dungeon_alert.mp3",
@@ -1117,13 +1122,13 @@
   },
   {
    "path": "style.css",
-   "size": 97207,
-   "sha256": "db0f070658cd4f8e4199a939aa8c65af6c7dd7d1825f431afbde82b8576cb74f"
+   "size": 97948,
+   "sha256": "8e3a622a2c8ee0c70eaa55a8c8aa21d17c28d48a9808c9e14038dd7d3a129123"
   },
   {
    "path": "sw.js",
    "size": 2618,
-   "sha256": "c81cece2ed441a6ffd8748ceadbe149d085fc7164ec6c65d4a962cc0634ff710"
+   "sha256": "305b14e5cb0bcc0a9b7277750ef6a4f474bda9f2a6b334290dd67672bbc40757"
   },
   {
    "path": "templates.js",

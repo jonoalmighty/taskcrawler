@@ -262,11 +262,17 @@ function watchParty() {
   RAID.code = code;
   RAID.unsub = partyDoc(code).onSnapshot((snap) => {
     if (!snap.exists || !(snap.data().members || {})[CLOUD.user.uid]) {
-      // the party was disbanded, or we're no longer in it
-      if (RAID.code === code) { state.raid.code = null; save(); toast('Your party has disbanded.'); watchParty(); }
+      // the party was disbanded, or the leader removed us
+      const removed = snap.exists && (snap.data().banned || []).includes(CLOUD.user.uid);
+      if (RAID.code === code) {
+        state.raid.code = null; save();
+        toast(removed ? 'The party leader removed you from the party.' : 'Your party has disbanded.');
+        watchParty();
+      }
       return;
     }
     RAID.doc = snap.data();
+    claimLeaderIfNeeded(code);
     RAID.error = '';
     if (state.raid.week !== weekKey()) { state.raid.week = weekKey(); state.raid.dmg = 0; }
     // our own entry is behind (another device of ours sent more)? keep the higher
@@ -316,7 +322,8 @@ async function createParty() {
       await CLOUD.db.runTransaction(async (tx) => {
         const ref = partyDoc(code);
         if ((await tx.get(ref)).exists) throw new Error('taken');
-        tx.set(ref, { name, createdAt: serverTime(), members: { [CLOUD.user.uid]: { ...myMember(), at: serverTime() } } });
+        tx.set(ref, { name, createdAt: serverTime(), leader: CLOUD.user.uid, banned: [],
+          members: { [CLOUD.user.uid]: { ...myMember(), at: serverTime() } } });
       });
       state.raid.code = code;
       save();
@@ -340,6 +347,7 @@ async function joinParty() {
     const snap = await partyDoc(code).get();
     if (!snap.exists) return toast('No party with that code. Check it and try again.');
     const members = snap.data().members || {};
+    if (!members[CLOUD.user.uid] && (snap.data().banned || []).includes(CLOUD.user.uid)) return toast("You were removed from that party, so you can't rejoin it.");
     if (!members[CLOUD.user.uid] && Object.keys(members).length >= PARTY_MAX) return toast(`That party is full (${PARTY_MAX} heroes).`);
     if (!members[CLOUD.user.uid]) { state.raid.week = weekKey(); state.raid.dmg = 0; } // a new party: fresh damage count
     else if (state.raid.week !== weekKey()) { state.raid.week = weekKey(); state.raid.dmg = 0; }
@@ -370,6 +378,60 @@ async function leaveParty() {
   save();
   watchParty();
   toast('You left the party.');
+}
+
+/* ---------- Party leader: remove members, disband ----------
+   The hero who starts a party leads it. If the leader leaves (or the party is from
+   before leaders existed), the member with the lowest id takes over, so only one phone tries. */
+const partyLeader = () => {
+  const d = RAID.doc;
+  return d && typeof d.leader === 'string' && d.members && d.members[d.leader] ? d.leader : null;
+};
+const iLead = () => !!CLOUD.user && partyLeader() === CLOUD.user.uid;
+function claimLeaderIfNeeded(code) {
+  const d = RAID.doc;
+  if (!d || partyLeader() || RAID.claiming) return;
+  const next = Object.keys(d.members || {}).sort()[0];
+  if (next !== CLOUD.user.uid) return;
+  RAID.claiming = true;
+  partyDoc(code).update({ leader: CLOUD.user.uid }).catch((err) => console.warn('Leader claim failed', err))
+    .finally(() => { RAID.claiming = false; });
+}
+
+async function removeMember(uid) {
+  const r = raidState();
+  const m = r && r.members.find((x) => x.id === uid);
+  if (!m || !iLead() || uid === CLOUD.user.uid) return;
+  if (!confirm(`Remove ${displayName(m.name)} from the party? They won't be able to rejoin with the code.`)) return;
+  try {
+    await partyDoc(RAID.code).update({
+      [`members.${uid}`]: firebase.firestore.FieldValue.delete(),
+      banned: firebase.firestore.FieldValue.arrayUnion(uid),
+    });
+    toast(`${displayName(m.name)} was removed from the party.`);
+  } catch (err) {
+    console.warn('Remove member failed', err);
+    toast(err.code === 'permission-denied' ? 'Only the party leader can remove heroes.' : "Couldn't remove them. Check your connection.");
+  }
+}
+
+async function disbandParty() {
+  const code = state.raid.code;
+  if (!code || !iLead()) return;
+  if (!confirm('Disband the party for everyone? This week\'s raid progress is lost and the code stops working.')) return;
+  if (RAID.unsub) { RAID.unsub(); RAID.unsub = null; }
+  RAID.code = null;
+  try { await partyDoc(code).delete(); }
+  catch (err) {
+    console.warn('Disband failed', err);
+    toast(err.code === 'permission-denied' ? 'Only the party leader can disband the party.' : "Couldn't disband. Check your connection.");
+    watchParty();
+    return;
+  }
+  state.raid.code = null;
+  save();
+  watchParty();
+  toast('🏳️ Party disbanded.');
 }
 
 async function shareParty() {
@@ -413,7 +475,10 @@ function renderRaid() {
       <div class="raid-hp-text">${r.left <= 0 ? (state.raid.claimed === weekKey() ? '💀 Slain! Loot claimed.' : '💀 Slain! Land a hit this week to claim loot.') : `${r.left} / ${r.hp} HP`}</div>
     </div>
     <ul class="raid-members">${top.map((m) => `
-      <li class="${m.id === CLOUD.user.uid ? 'me' : ''}"><span class="rm-name">${esc(m.id === CLOUD.user.uid ? m.name : displayName(m.name))}${creatorBadge(m.id)}</span>
+      <li class="${m.id === CLOUD.user.uid ? 'me' : ''}"><span class="rm-name">${m.id === partyLeader() ? '<span class="rm-crown" title="Party leader">👑</span>' : ''}${esc(m.id === CLOUD.user.uid ? m.name : displayName(m.name))}${creatorBadge(m.id)}</span>
+        ${m.id !== CLOUD.user.uid ? `<span class="rm-acts">
+          <button type="button" class="icon-btn rm-act" data-action="report-open" data-id="${esc(m.id)}" data-name="${esc(m.name)}" data-ctx="party" aria-label="Report ${esc(m.name)}">⚑</button>
+          ${iLead() ? `<button type="button" class="icon-btn rm-act" data-action="raid-kick" data-id="${esc(m.id)}" aria-label="Remove ${esc(m.name)} from the party">✕</button>` : ''}</span>` : ''}
         <span class="rm-cls">Lv ${m.level} ${esc(m.cls)}${m.focus ? ` · <span class="rm-focus">🕯️ focusing, ${Math.max(1, Math.round((m.focus - Date.now()) / 6e4))}m left</span>` : ''}</span>
         <span class="rm-bar"><span style="width:${(m.dmg / maxDmg) * 100}%"></span></span><b class="rm-dmg">${m.dmg}</b></li>`).join('')}</ul>
     ${(() => {
@@ -423,7 +488,11 @@ function renderRaid() {
     })()}
     <p class="hint">Quests hit the raid boss too: Trivial 5 · Easy 10 · Medium 20 · Hard 35 · Deadly 50 (crits double). Each weekly-boss attack adds ${RAID_STEP_DMG}.</p>
     ${RAID.error ? `<p class="hint">${esc(RAID.error)}</p>` : ''}
-    <button type="button" class="btn raid-leave" data-action="raid-leave">Leave party</button>`;
+    <p class="hint">${iLead() ? '👑 You lead this party: tap ✕ to remove a hero, ⚑ to report one.' : '⚑ Report a hero who is being rude or cheating.'}</p>
+    <div class="raid-foot">
+      <button type="button" class="btn raid-leave" data-action="raid-leave">Leave party</button>
+      ${iLead() ? '<button type="button" class="btn raid-disband" data-action="raid-disband">🏳️ Disband party</button>' : ''}
+    </div>`;
 }
 
 /* ---------- Wiring ---------- */
@@ -444,6 +513,8 @@ document.addEventListener('click', (e) => {
   else if (a === 'raid-leave') leaveParty();
   else if (a === 'focus-join') { openFocusScreen(); toast('🕯️ Pick a length. Your party will see you working alongside them.'); }
   else if (a === 'raid-share') shareParty();
+  else if (a === 'raid-kick') removeMember(t.dataset.id);
+  else if (a === 'raid-disband') disbandParty();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'raid-code') joinParty(); });
 document.addEventListener('visibilitychange', () => {

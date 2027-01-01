@@ -256,6 +256,7 @@ function renderInbox() {
         <small>${STATS[s.stat] ? STATS[s.stat].icon + ' ' + s.stat : ''} · ${d}${Number.isFinite(s.due) && s.due > Date.now() ? ` · due in ${fmtCountdown(s.due - Date.now()).replace(' left', '')}` : ''}</small></div>
       <div class="inbox-acts"><button type="button" class="chip-btn on" data-action="inbox-accept" data-id="${m.id}">Accept</button>
         <button type="button" class="chip-btn ghost-btn" data-action="inbox-decline" data-id="${m.id}">Decline</button>
+        <button type="button" class="chip-btn ghost-btn" data-action="report-open" data-id="${esc(m.from)}" data-name="${esc(cleanText(m.fromName, 20))}" data-ctx="quest" data-title="${esc(safeTitle(s.title))}" aria-label="Report">⚑</button>
         ${isFriend(m.from) ? '' : `<button type="button" class="chip-btn ghost-btn" data-action="inbox-block" data-id="${m.id}" aria-label="Block">🚫</button>`}</div></div>`;
   }).join('') + (open.length > 5 ? `<p class="hint">…and ${open.length - 5} more.</p>` : '');
 }
@@ -284,6 +285,7 @@ function renderFriends() {
       const sub = c.level ? `Lv ${c.level} ${esc(c.cls || '')}` : c.loading ? '…' : 'Hero';
       return `<li><span class="fr-name">${esc(displayName(c.name || f.name))}${typeof creatorBadge === 'function' ? creatorBadge(f.uid) : ''}<small>${sub}</small></span>
         <button type="button" class="chip-btn" data-action="friend-send" data-id="${esc(f.uid)}">📜 Send quest</button>
+        <button type="button" class="icon-btn" data-action="report-open" data-id="${esc(f.uid)}" data-name="${esc(c.name || f.name)}" data-ctx="friend" aria-label="Report">⚑</button>
         <button type="button" class="icon-btn" data-action="friend-remove" data-id="${esc(f.uid)}" aria-label="Remove friend">✕</button></li>`;
     }).join('')}</ul>` : '<p class="hint">No friends yet. Share your code, or enter theirs above.</p>'}
     ${sentOpen.length ? `<div class="friend-sent"><div class="fc-label">Quests you sent</div>${sentOpen.slice(0, 8).map((m) =>
@@ -299,6 +301,80 @@ async function shareFriendCode() {
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(code); toast('📋 Friend code copied.'); }
   } catch (err) { /* cancelled */ }
+}
+
+/* ---------- reporting a player ----------
+   Reports go to the Firestore collection "reports". Nobody can read them from the app:
+   the developer reads them in the Firebase console (Firestore → reports). */
+const REPORT_REASONS = [['name', 'Rude or offensive name'], ['harass', 'Harassment or bullying'], ['spam', 'Spam'],
+  ['cheat', 'Cheating'], ['content', 'Offensive quest text'], ['other', 'Something else']];
+function openReport(uid, name, ctx, title) {
+  if (!friendsOn()) return toast('Sign in to report a player.');
+  REPORT_CTX = { uid, name: cleanText(name, 20), ctx, title: cleanText(title, 80) };
+  kindDialog('report-dialog', `
+    <h2>⚑ Report ${esc(displayName(REPORT_CTX.name || 'this hero'))}</h2>
+    <p class="hint">Reports are private. The player is never told who reported them.</p>
+    <label class="field"><span>What's wrong?</span>
+      <select id="report-reason">${REPORT_REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+    <label class="field"><span>Details (optional)</span>
+      <textarea id="report-details" maxlength="500" rows="3" placeholder="What happened?"></textarea></label>
+    <label class="checkline"><input type="checkbox" id="report-block" checked> <span>Also block them${ctx === 'party' && typeof iLead === 'function' && iLead() ? ' and remove them from my party' : ''}</span></label>
+    <div class="actions">
+      <button type="button" class="btn" data-action="kind-close" data-dialog="report-dialog">Cancel</button>
+      <button type="button" class="btn btn-gold" data-action="report-send">Send report</button>
+    </div>`);
+}
+let REPORT_CTX = null;
+async function sendReport() {
+  const r = REPORT_CTX;
+  if (!r) return;
+  const block = $('#report-block').checked;
+  const report = {
+    from: CLOUD.user.uid, about: r.uid, name: r.name || '', reason: $('#report-reason').value,
+    details: cleanText($('#report-details').value, 500), context: r.ctx, quest: r.title || '',
+    party: r.ctx === 'party' && state.raid.code ? state.raid.code : '', version: APP_VERSION,
+    at: serverNow(),
+  };
+  closeKindDialog('report-dialog');
+  try { await CLOUD.db.collection('reports').add(report); }
+  catch (err) { return toast(permDenied(err) ? 'Reports need the updated Firestore rules.' : "Couldn't send the report. Check your connection."); }
+  if (block) {
+    state.blocked = [...new Set([...(state.blocked || []), r.uid])].slice(-200);
+    state.friends = (state.friends || []).filter((f) => f.uid !== r.uid);
+    FR.inbox = FR.inbox.filter((m) => m.from !== r.uid);
+    save(); renderInbox(); renderFriends();
+    if (r.ctx === 'party' && typeof iLead === 'function' && iLead()) {
+      const m = raidState()?.members.find((x) => x.id === r.uid);
+      if (m) partyDoc(RAID.code).update({ [`members.${r.uid}`]: firebase.firestore.FieldValue.delete(),
+        banned: firebase.firestore.FieldValue.arrayUnion(r.uid) }).catch(() => {});
+    }
+  }
+  toast(`⚑ Thanks. Your report was sent${block ? ' and they are blocked' : ''}.`);
+}
+
+// Delete my account: clear what other players could still see of me (called by cloud.js)
+async function deleteSocialData() {
+  if (!CLOUD.user || !CLOUD.db) return;
+  const uid = CLOUD.user.uid;
+  const tasks = [];
+  if (state.friendCode) tasks.push(CLOUD.db.collection('friendCodes').doc(state.friendCode).delete());
+  for (const f of ['to', 'from']) {
+    tasks.push(inboxCol().where(f, '==', uid).get().then((snap) => Promise.all(snap.docs.map((d) => d.ref.delete()))));
+  }
+  if (state.raid && state.raid.code) {
+    const ref = CLOUD.db.collection('parties').doc(state.raid.code);
+    tasks.push(ref.get().then((snap) => {
+      if (!snap.exists) return;
+      const left = Object.keys(snap.data().members || {}).filter((k) => k !== uid);
+      return left.length ? ref.update({ [`members.${uid}`]: firebase.firestore.FieldValue.delete() }) : ref.delete();
+    }));
+  }
+  if (state.league && state.league.week && typeof leaguePlayers === 'function') {
+    tasks.push(leaguePlayers(state.league.week, state.league.tier).doc(uid).delete());
+  }
+  friendsStop();
+  if (typeof RAID !== 'undefined' && RAID.unsub) { RAID.unsub(); RAID.unsub = null; }
+  await Promise.allSettled(tasks);
 }
 
 /* ---------- wiring ---------- */
@@ -317,6 +393,8 @@ document.addEventListener('click', (e) => {
     case 'inbox-accept':      acceptShared(id); break;
     case 'inbox-decline':     declineShared(id, false); break;
     case 'inbox-block':       declineShared(id, true); break;
+    case 'report-open':       openReport(id, b.dataset.name, b.dataset.ctx, b.dataset.title); break;
+    case 'report-send':       sendReport(); break;
   }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'friend-code-input') addFriendByCode(e.target.value); });
