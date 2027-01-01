@@ -19,10 +19,10 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.wear.input.RemoteInputIntentHelper;
 import androidx.wear.tiles.TileService;
-import androidx.wear.widget.WearableLinearLayoutManager;
 import androidx.wear.widget.WearableRecyclerView;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,8 +32,8 @@ import org.json.JSONObject;
 
 /**
  * The watch app's one screen: your hero at the top, then your open quests.
- * Tap a quest twice to strike it (the first tap arms it, so a brush of the
- * sleeve doesn't complete anything). The phone app rolls the dice and hands
+ * Tap a quest to open a "Strike it?" prompt with big ✓ / ✕ buttons, so a brush
+ * of the sleeve doesn't complete anything. The phone app rolls the dice and hands
  * out the rewards the next time it is open. "Add quest" takes voice or keyboard.
  */
 public class MainActivity extends Activity {
@@ -43,9 +43,11 @@ public class MainActivity extends Activity {
 
     private WearableRecyclerView list;
     private TextView burst;
+    private LinearLayout confirm;
+    private TextView confirmTitle;
     private final Adapter adapter = new Adapter();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private String armed; // quest id waiting for its second tap
+    private JSONObject pending; // quest shown in the "Strike it?" prompt
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -54,9 +56,10 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(BG);
         list = new WearableRecyclerView(this);
         list.setEdgeItemsCenteringEnabled(true);
-        list.setLayoutManager(new WearableLinearLayoutManager(this));
+        // A straight list: the curved one slid cards sideways under your finger
+        list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
-        int side = (int) (getResources().getDisplayMetrics().widthPixels * 0.09);
+        int side = (int) (getResources().getDisplayMetrics().widthPixels * 0.12);
         list.setPadding(side, 0, side, 0);
         list.setClipToPadding(false);
         root.addView(list, new FrameLayout.LayoutParams(-1, -1));
@@ -69,6 +72,7 @@ public class MainActivity extends Activity {
         burst.setShadowLayer(12, 0, 0, 0xFFFF9F43);
         burst.setBackgroundColor(0xCC0B0806);
         burst.setVisibility(View.GONE);
+        buildConfirm(root);
         root.addView(burst, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
     }
@@ -93,15 +97,25 @@ public class MainActivity extends Activity {
 
     /* ---------- actions ---------- */
     private void tapQuest(JSONObject q) {
+        pending = q;
+        confirmTitle.setText(q.optString("title"));
+        confirm.setAlpha(0f);
+        confirm.setVisibility(View.VISIBLE);
+        confirm.animate().alpha(1f).setDuration(120).start();
+        buzz(15);
+    }
+
+    private void closeConfirm() {
+        pending = null;
+        confirm.setVisibility(View.GONE);
+        list.requestFocus();
+    }
+
+    private void strike() {
+        JSONObject q = pending;
+        closeConfirm();
+        if (q == null) return;
         String id = q.optString("id");
-        if (!id.equals(armed)) {
-            armed = id;
-            adapter.notifyDataSetChanged();
-            buzz(15);
-            main.postDelayed(() -> { if (id.equals(armed)) { armed = null; adapter.notifyDataSetChanged(); } }, 3000);
-            return;
-        }
-        armed = null;
         Store.markDone(this, id);
         try { PhoneLink.send(this, new JSONObject().put("type", "complete").put("id", id).put("at", System.currentTimeMillis())); }
         catch (Exception ignored) { }
@@ -109,6 +123,59 @@ public class MainActivity extends Activity {
         showBurst("⚔️\n+" + q.optInt("xp") + " XP\nQuest complete!");
         refresh();
         TileService.getUpdater(this).requestUpdate(QuestTileService.class);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (confirm.getVisibility() == View.VISIBLE) closeConfirm();
+        else super.onBackPressed();
+    }
+
+    /** Full-screen "Strike this quest?" prompt with two big round buttons. */
+    private void buildConfirm(FrameLayout root) {
+        confirm = new LinearLayout(this);
+        confirm.setOrientation(LinearLayout.VERTICAL);
+        confirm.setGravity(Gravity.CENTER);
+        confirm.setBackgroundColor(0xF20B0806);
+        int pad = (int) (getResources().getDisplayMetrics().widthPixels * 0.14);
+        confirm.setPadding(pad, 0, pad, 0);
+        confirm.setClickable(true); // swallow taps so the list behind can't be hit
+        confirm.setVisibility(View.GONE);
+
+        TextView ask = text("Strike this quest?", 13, MUTED, false, 1);
+        ask.setGravity(Gravity.CENTER);
+        confirm.addView(ask, new LinearLayout.LayoutParams(-1, -2));
+        confirmTitle = text("", 16, TEXT, true, 3);
+        confirmTitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.setMargins(0, dp(4), 0, dp(14));
+        confirm.addView(confirmTitle, tlp);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.addView(roundButton("✕", 0xFF3A2E20, TEXT, v -> closeConfirm()));
+        View gap = new View(this);
+        row.addView(gap, new LinearLayout.LayoutParams(dp(18), 1));
+        row.addView(roundButton("✓", 0xFF3E7D3A, 0xFFFFFFFF, v -> strike()));
+        confirm.addView(row, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(confirm, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private TextView roundButton(String label, int fill, int color, View.OnClickListener click) {
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setGravity(Gravity.CENTER);
+        b.setTextColor(color);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(fill);
+        b.setBackground(bg);
+        b.setOnClickListener(click);
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
+        return b;
     }
 
     private void addQuest() {
@@ -175,7 +242,7 @@ public class MainActivity extends Activity {
             String note;
             if (state == null) note = "Open TaskCrawler on your phone to send your quests here.";
             else if (shown == 0) note = "No open quests. The dungeon is quiet… for now.";
-            else note = "Tap a quest twice to strike it. Rewards land on your phone.";
+            else note = "Tap a quest to strike it. Rewards land on your phone.";
             rows.add(new Object[]{NOTE, note});
             notifyDataSetChanged();
         }
@@ -264,19 +331,16 @@ public class MainActivity extends Activity {
 
             JSONObject boss = state.optJSONObject("boss");
             if (boss != null && "active".equals(boss.optString("status"))) {
-                TextView b = text(boss.optString("icon") + " " + boss.optString("name") + " · " + boss.optInt("hp") + "% HP", 11, RED, false, 1);
+                TextView b = text(boss.optString("icon") + " " + boss.optString("name") + " · " + boss.optInt("hp") + "% HP", 11, RED, false, 2);
                 b.setGravity(Gravity.CENTER);
                 box.addView(b, new LinearLayout.LayoutParams(-1, -2));
             }
         }
 
         private void bindQuest(LinearLayout box, JSONObject q) {
-            boolean isArmed = q.optString("id").equals(armed);
-            card(box, isArmed ? GOLD : EDGE, isArmed ? 0xFF3A2A12 : PANEL);
+            card(box, EDGE, PANEL);
             box.addView(text(q.optString("title"), 14, TEXT, true, 2));
-            if (isArmed) {
-                box.addView(text("Tap again to strike ⚔️", 12, GOLD, true, 1));
-            } else {
+            {
                 String meta = q.optString("icon") + " " + q.optString("stat") + " · " + q.optString("diff") + " · +" + q.optInt("xp") + " XP";
                 box.addView(text(meta, 11, MUTED, false, 1));
                 long due = q.optLong("due");
