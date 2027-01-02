@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.taskcrawler.app" // the ID phones see (the Java code package stays com.questlog.app)
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 4          // NATIVE version: bump ONLY when Java/plugins/permissions change (forces an app reinstall)
-        versionName "0.71"     // shown in Android settings; web updates use APP_VERSION in quest-log/app.js
+        versionCode 5          // NATIVE version: bump ONLY when Java/plugins/permissions change (forces an app reinstall)
+        versionName "0.72"     // shown in Android settings; web updates use APP_VERSION in quest-log/app.js
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -37,6 +37,17 @@ android {
                 keyPassword keyProps['keyPassword']
             }
         }
+    }
+    /* Two versions of the app from the same code:
+         beta   : the APK on GitHub Releases. Offers new APKs when an update needs one, shows the Ko-fi tip jar.
+         store  : for Google Play (build an .aab with bundleStoreRelease). No tip jar or Founder's Pack
+                  (store payments must go through the store), and app updates only come through the store.
+       Both still get web-file updates (update.json). The JS reads the flag from LiveUpdate.info(). */
+    buildFeatures { buildConfig = true }
+    flavorDimensions = ["channel"]
+    productFlavors {
+        beta   { dimension "channel"; buildConfigField "boolean", "STORE", "false" }
+        store  { dimension "channel"; buildConfigField "boolean", "STORE", "true" }
     }
     buildTypes {
         release {

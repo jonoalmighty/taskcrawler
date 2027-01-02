@@ -1,14 +1,14 @@
 {
- "version": "0.71",
- "build": "c268c2ad73fb0d85",
- "builtAt": 1798863004032,
- "minNative": 4,
+ "version": "0.72",
+ "build": "8ebf7563f397fb6b",
+ "builtAt": 1798864370865,
+ "minNative": 5,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
    "size": 130378,
-   "sha256": "a1b28dd1375fcc2de67bb5be0290863f4f4832fe83aa30d184409157b7f8b11e"
+   "sha256": "f4675535aedf9d96160c16be2971b696f610c5abea17b288f3ff4097e2ba00e4"
   },
   {
    "path": "avatar/README.md",
@@ -1072,8 +1072,8 @@
   },
   {
    "path": "index.html",
-   "size": 39381,
-   "sha256": "37bbbae44db6f7350aeb61d56ec37141696f7207f90cb14dd99d8695875d100d"
+   "size": 39408,
+   "sha256": "55f6b14c8f33cc7db4433aa00b3073a71a9a31202b8b6f4926713fcc99960948"
   },
   {
    "path": "kind.js",
@@ -1092,13 +1092,13 @@
   },
   {
    "path": "play.js",
-   "size": 14699,
-   "sha256": "272146e3dfcb6b3c57122c5b46c00b4b21d225e6a95213224d8e8ca9ad96a729"
+   "size": 14819,
+   "sha256": "ca04b0fefc8a6a8782ef52a2aaacfbdc7c81c7c632344d0d45c0f82a81633054"
   },
   {
    "path": "privacy.html",
-   "size": 9211,
-   "sha256": "0ce68cf7c9b3a2418205093ac24734a6cd2ea051903547abb70c09cb8adfe1d3"
+   "size": 9264,
+   "sha256": "15969f211e1ebdcb7f9b1b315d449d30028566263bb9c4fa85ee320ef7f5ca62"
   },
   {
    "path": "reminders.js",
@@ -1127,13 +1127,13 @@
   },
   {
    "path": "style.css",
-   "size": 99408,
-   "sha256": "e7c25ea3832d21665f2e95a3a8597b9fe06e517de69d36b288b0422e0bea5cc0"
+   "size": 99544,
+   "sha256": "e9b996d1b36e862091672e8da0eb809f68614f2b8b0dacf0af9e2bbebe528144"
   },
   {
    "path": "sw.js",
    "size": 2683,
-   "sha256": "c5c123976d6f052c52431421228b18c0fd52b3d32242feb6d704f6a97e70936a"
+   "sha256": "b9473d7709813b6ca009a9c2c125c42aa32084af561f40b7dad5212ef7befce9"
   },
   {
    "path": "templates.js",
@@ -1142,8 +1142,8 @@
   },
   {
    "path": "updater.js",
-   "size": 4661,
-   "sha256": "b830ac017cb03693d1e12e2353887fb1eec610236b64c10b865ff9ebedd20272"
+   "size": 5906,
+   "sha256": "8edc294a770cd6bb55fffe12fd34b5c605604bfa4d6ad272f6ac7c3c8b5c51df"
   },
   {
    "path": "vendor/firebase/README.md",

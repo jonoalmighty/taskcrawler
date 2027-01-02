@@ -19,6 +19,17 @@ const LiveUpdate = (() => {
   return (cap.Plugins && cap.Plugins.LiveUpdate) || null;
 })();
 
+/* ----- Store builds (Google Play, and any iPhone build) -----
+   Store rules: payments to the developer must go through the store, and the app may not install
+   new versions of itself. So a store build hides the Ko-fi tip jar and the Founder's Pack, and
+   sends players to the store page when the app itself needs updating. (Web-file updates are fine.)
+   The Android flag comes from the build (beta / store flavor, see app/build.gradle). */
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.taskcrawler.app';
+let STORE_BUILD = window.Capacitor?.getPlatform?.() === 'ios';
+function markStoreBuild() { if (STORE_BUILD) document.documentElement.classList.add('store-build'); }
+markStoreBuild();
+if (LiveUpdate) LiveUpdate.info().then((i) => { if (i && i.store) { STORE_BUILD = true; markStoreBuild(); } }).catch(() => {});
+
 const UPDATE = {
   lastCheck: 0,
   snoozed: '',      // a build the player said "Later" to (don't ask again this session)
@@ -58,6 +69,16 @@ function offerReload(r) {
 }
 
 function offerNewApp(r) {
+  if (STORE_BUILD || r.store) { // store builds: the store delivers app updates, never a download from us
+    showUpdateDialog({
+      title: '⚔️ New App Version',
+      text: `TaskCrawler v${esc(r.version)} needs a newer version of the app. Update TaskCrawler in the Google Play Store, then open it as usual. Your hero is kept.`,
+      yes: '🛒 Open Google Play',
+      onYes: () => { window.location.href = PLAY_URL; },
+      onLater: () => { UPDATE.snoozed = r.build; },
+    });
+    return;
+  }
   showUpdateDialog({
     title: '⚔️ New App Version',
     text: `TaskCrawler v${esc(r.version)} needs a newer version of the app itself. Download and install it, then open TaskCrawler as usual. Your hero is kept.`,

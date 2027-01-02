@@ -96,6 +96,7 @@ public class LiveUpdatePlugin extends Plugin {
         r.put("build", currentBuild());
         r.put("live", !activeLivePath().isEmpty());
         r.put("sounds", true); // has res/raw/dungeon_alert.mp3 (notification sound)
+        r.put("store", BuildConfig.STORE); // store build: updates only through the store, no outside payments
         call.resolve(r);
     }
 
@@ -121,7 +122,8 @@ public class LiveUpdatePlugin extends Plugin {
         }
         if (remote.optInt("minNative", 0) > nativeVersion()) {
             r.put("status", "native"); // these files need a newer app: offer the download instead
-            r.put("apk", remote.optString("apk", ""));
+            r.put("store", BuildConfig.STORE);
+            if (!BuildConfig.STORE) r.put("apk", remote.optString("apk", "")); // store builds never download an app themselves
             return r;
         }
 

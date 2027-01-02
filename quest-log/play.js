@@ -285,6 +285,7 @@ function strikeCard(card) {
 /* ---------- Support: tip jar ---------- */
 const TIP_URL = 'https://ko-fi.com/jono43410';
 function openTip() {
+  if (typeof STORE_BUILD !== 'undefined' && STORE_BUILD) return; // store builds have no outside payments (updater.js)
   const cap = window.Capacitor;
   if (cap && cap.isNativePlatform && cap.isNativePlatform()) window.location.href = TIP_URL; // the app hands outside links to the phone's browser
   else window.open(TIP_URL, '_blank', 'noopener');

@@ -1558,3 +1558,6 @@ dialog.item-preview { width: min(440px, 94vw); }
 .pack-info .shop-btn { width: 100%; }
 .season-soon { margin-bottom: 14px; padding: 8px 12px; border-radius: 12px; font-size: .85rem;
   border: 1px dashed #ffffff33; opacity: .85; text-align: center; }
+
+/* Store builds (updater.js): no outside payments (tip jar, Founder's Pack) */
+.store-build .no-store { display: none !important; }
