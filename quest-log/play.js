@@ -148,7 +148,7 @@ function claimChest(chest) {
   state.hero.gold += gold;
   let item = null;
   if (Math.random() < t.itemChance) {
-    const pool = ITEMS.filter((i) => t.items.includes(i.rarity) && !i.bossOnly && !state.inventory.includes(i.id));
+    const pool = ITEMS.filter((i) => t.items.includes(i.rarity) && !i.bossOnly && !i.season && !state.inventory.includes(i.id));
     if (pool.length) {
       item = pool[Math.floor(Math.random() * pool.length)];
       state.inventory.push(item.id);

@@ -1539,3 +1539,22 @@ dialog.item-preview { width: min(440px, 94vw); }
 .raid-members li { grid-template-columns: 1fr auto auto; grid-template-areas: 'name acts dmg' 'bar bar bar'; align-items: center; }
 .rm-acts { grid-area: acts; margin-left: 0; }
 .gate-privacy { margin-top: 10px; font-size: .8rem; text-align: center; }
+
+/* ----- Seasonal packs (0.69) ----- */
+.season-shop { padding: 12px; border-radius: 16px; margin-bottom: 16px; border: 1px solid var(--season, #f2c14e);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--season, #f2c14e) 16%, transparent), transparent 70%); }
+.season-spring { --season: #f48fb1; } .season-summer { --season: #ffca28; }
+.season-halloween { --season: #ff9800; } .season-winter { --season: #81d4fa; }
+.season-shop .feature-title { color: var(--season); }
+.season-shop .feature-sub { margin-bottom: 10px; }
+.season-pack { border-top: 1px dashed color-mix(in srgb, var(--season) 45%, transparent); padding-top: 10px; margin-top: 10px; }
+.season-pack:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.pack-top { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.pack-hero { width: 104px; flex: none; background: #0b0806; border-radius: 12px; padding: 2px; }
+.pack-hero svg { width: 100%; height: auto; display: block; }
+.pack-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pack-name { font-family: var(--font-display, Georgia, serif); font-size: 1.15rem; font-weight: bold; color: var(--season); }
+.pack-meta { font-size: .8rem; opacity: .8; }
+.pack-info .shop-btn { width: 100%; }
+.season-soon { margin-bottom: 14px; padding: 8px 12px; border-radius: 12px; font-size: .85rem;
+  border: 1px dashed #ffffff33; opacity: .85; text-align: center; }

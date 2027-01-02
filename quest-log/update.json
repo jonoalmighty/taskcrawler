@@ -1,14 +1,14 @@
 {
- "version": "0.68",
- "build": "dcbf18cef926afb3",
- "builtAt": 1798845784307,
+ "version": "0.71",
+ "build": "c268c2ad73fb0d85",
+ "builtAt": 1798863004032,
  "minNative": 4,
  "apk": "https://github.com/jonoalmighty/taskcrawler/releases/latest/download/TaskCrawler.apk",
  "files": [
   {
    "path": "app.js",
-   "size": 123192,
-   "sha256": "d9e783a242560fa4df5a20ae6f77dcb5f5be020be9926ef50966ec99f41e9853"
+   "size": 130378,
+   "sha256": "a1b28dd1375fcc2de67bb5be0290863f4f4832fe83aa30d184409157b7f8b11e"
   },
   {
    "path": "avatar/README.md",
@@ -807,8 +807,8 @@
   },
   {
    "path": "avatar.js",
-   "size": 47730,
-   "sha256": "58a4ac892c6dafe459fea4ec9fc037be5f25f555898e49438af664bd4306fa5a"
+   "size": 47761,
+   "sha256": "cfd1d517aa9a828b30b414b3963554de7103311d76fdd69431f006f98b161111"
   },
   {
    "path": "boss-art.js",
@@ -1072,8 +1072,8 @@
   },
   {
    "path": "index.html",
-   "size": 39304,
-   "sha256": "dde071231db35e10d74f5d36b8e57d9a8a85ae575bcaaf6e618345c964931bd6"
+   "size": 39381,
+   "sha256": "37bbbae44db6f7350aeb61d56ec37141696f7207f90cb14dd99d8695875d100d"
   },
   {
    "path": "kind.js",
@@ -1092,8 +1092,8 @@
   },
   {
    "path": "play.js",
-   "size": 14686,
-   "sha256": "9164f541b1a15f16f4cfc7f4d680cb6bab48ee7466fb7384a0d8ec40526d15da"
+   "size": 14699,
+   "sha256": "272146e3dfcb6b3c57122c5b46c00b4b21d225e6a95213224d8e8ca9ad96a729"
   },
   {
    "path": "privacy.html",
@@ -1104,6 +1104,11 @@
    "path": "reminders.js",
    "size": 20291,
    "sha256": "ba57d6ebfc3780cd9007e066d5db9c559d33356ed62b9ae93fc72eecbd15611b"
+  },
+  {
+   "path": "seasonal.js",
+   "size": 85774,
+   "sha256": "2a61e7f65b0938cdd172f2446a8fb15e74362a9ef1f5c865155a5527b1e2480d"
   },
   {
    "path": "skills.js",
@@ -1122,13 +1127,13 @@
   },
   {
    "path": "style.css",
-   "size": 97948,
-   "sha256": "8e3a622a2c8ee0c70eaa55a8c8aa21d17c28d48a9808c9e14038dd7d3a129123"
+   "size": 99408,
+   "sha256": "e7c25ea3832d21665f2e95a3a8597b9fe06e517de69d36b288b0422e0bea5cc0"
   },
   {
    "path": "sw.js",
-   "size": 2618,
-   "sha256": "305b14e5cb0bcc0a9b7277750ef6a4f474bda9f2a6b334290dd67672bbc40757"
+   "size": 2683,
+   "sha256": "c5c123976d6f052c52431421228b18c0fd52b3d32242feb6d704f6a97e70936a"
   },
   {
    "path": "templates.js",

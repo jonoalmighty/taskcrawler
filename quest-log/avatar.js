@@ -307,7 +307,7 @@ async function loadCustomAvatarArt() {
   const [body, hands] = await Promise.all([findArt('avatar', 'body'), findArt('avatar', 'hands')]);
   CUSTOM_AVATAR.body = body;
   CUSTOM_AVATAR.hands = hands;
-  await Promise.all(ITEMS.map(async (item) => {
+  await Promise.all(ITEMS.filter((item) => !item.season).map(async (item) => {
     const url = await findArt('avatar', item.id);
     if (url) CUSTOM_AVATAR.items[item.id] = url;
   }));

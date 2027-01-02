@@ -20,7 +20,7 @@
 
 // The version shown at the bottom of Settings (and sent with bug reports).
 // Bump it whenever you upload a new version, e.g. 1.1.0 → 1.1.1 for fixes, 1.2.0 for new features.
-const APP_VERSION = '0.68'; // beta
+const APP_VERSION = '0.71'; // beta
 
 // Remember the last few errors so a bug report can include them
 window.RECENT_ERRORS = [];
@@ -1343,7 +1343,7 @@ function weeklySale() {
   let h = 2166136261; // seed from the week, so it's stable all week and changes every Monday
   for (const ch of 'sale:' + key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
-  const pool = ITEMS.filter((i) => !i.creatorOnly && !i.bossOnly && i.price > 0).sort((a, b) => a.id < b.id ? -1 : 1);
+  const pool = ITEMS.filter((i) => !i.creatorOnly && !i.bossOnly && !i.season && i.price > 0).sort((a, b) => a.id < b.id ? -1 : 1);
   const off = {};
   const picks = [];
   while (picks.length < SALE_SIZE && pool.length) {
@@ -1353,6 +1353,131 @@ function weeklySale() {
   }
   saleCache = { key, picks, off };
   return saleCache;
+}
+
+/* ----- Seasonal packs (seasonal.js) -----
+   Each season shows ONE pack a week (weeks run Monday to Sunday, local time), cycling through its packs.
+   In the season's last week every pack comes back at once. Buy a whole pack at 20% off (only the
+   pieces you don't own count), or pieces one by one. Outside its window a seasonal item can't be bought. */
+const SEASONS = {
+  spring:    { name: 'Spring Bloom',    icon: '🌸', from: [3, 1],   to: [6, 1] },   // Mar 1 - May 31
+  summer:    { name: 'Summer Sun',      icon: '☀️', from: [6, 1],   to: [9, 1] },   // Jun 1 - Aug 31
+  halloween: { name: 'Halloween Haunt', icon: '🎃', from: [10, 1],  to: [11, 8] },  // Oct 1 - Nov 7
+  winter:    { name: 'Winter Frost',    icon: '❄️', from: [12, 1],  to: [3, 1] },   // Dec 1 - Feb 28/29
+};
+const PACK_OFF = 20;
+const PACK_LEVEL = 3; // seasonal gear (whole packs and single pieces) unlocks at level 3, whatever its rarity
+const itemLevel = (item) => (item.season ? PACK_LEVEL : RARITY[item.rarity].level);
+const seasonNow = () => (window.SEASON_TEST_DATE ? new Date(window.SEASON_TEST_DATE) : new Date());
+// The season running on date d: { id, start, end } (end is the first moment after it), or null
+function seasonAt(d = seasonNow()) {
+  for (const [id, se] of Object.entries(SEASONS)) {
+    for (const y of [d.getFullYear() - 1, d.getFullYear()]) {
+      const start = new Date(y, se.from[0] - 1, se.from[1]);
+      const end = new Date(se.to[0] < se.from[0] ? y + 1 : y, se.to[0] - 1, se.to[1]);
+      if (d >= start && d < end) return { id, start, end };
+    }
+  }
+  return null;
+}
+// Next season to start after date d
+function nextSeason(d = seasonNow()) {
+  let best = null;
+  for (const [id, se] of Object.entries(SEASONS)) {
+    for (const y of [d.getFullYear(), d.getFullYear() + 1]) {
+      const start = new Date(y, se.from[0] - 1, se.from[1]);
+      if (start > d && (!best || start < best.start)) best = { id, start };
+    }
+  }
+  return best;
+}
+// What the seasonal shop shows right now
+function seasonalShop(d = seasonNow()) {
+  const cur = seasonAt(d);
+  if (!cur) return null;
+  const packs = SEASONAL_PACKS.filter((p) => p.season === cur.id);
+  const wk = weekStart(d).getTime();
+  const lastWeek = weekStart(new Date(cur.end.getTime() - 1)).getTime();
+  const final = wk >= lastWeek;
+  const idx = Math.round((wk - weekStart(cur.start).getTime()) / 6048e5); // whole weeks (DST-safe rounding)
+  const active = final ? packs : [packs[idx % packs.length]];
+  const nextWk = new Date(wk); nextWk.setDate(nextWk.getDate() + 7);
+  const nextFinal = !final && nextWk.getTime() >= lastWeek;
+  const next = final ? null : nextFinal ? 'all' : packs[(idx + 1) % packs.length];
+  return { ...cur, packs, active, final, next, ends: Math.max(1, Math.ceil((cur.end - d) / 864e5)) };
+}
+const packItems = (packId) => ITEMS.filter((i) => i.pack === packId);
+const inRotation = (item) => {
+  if (!item.season) return true;
+  const sh = seasonalShop();
+  return !!sh && sh.active.some((p) => p.id === item.pack);
+};
+function packOffer(packId) {
+  const items = packItems(packId);
+  const left = items.filter((i) => !state.inventory.includes(i.id));
+  const full = left.reduce((n, i) => n + shopPrice(i), 0);
+  const price = Math.round(full * (100 - PACK_OFF) / 100);
+  const needLevel = left.length ? PACK_LEVEL : 0;
+  return { items, left, full, price, needLevel };
+}
+function buyPack(packId) {
+  const pack = SEASONAL_PACKS.find((p) => p.id === packId);
+  if (!pack || !inRotation(packItems(packId)[0])) return;
+  const o = packOffer(packId);
+  if (!o.left.length || state.hero.level < o.needLevel || state.hero.gold < o.price) return;
+  state.hero.gold -= o.price;
+  for (const it of o.left) { state.inventory.push(it.id); state.equip[it.slot] = it.id; }
+  state.counters.purchases += o.left.length;
+  shopPreview = null;
+  playSound('buy');
+  queuePopup({
+    kind: 'item', tier: RARITY.legendary.tier,
+    banner: 'PACK ACQUIRED!', iconHtml: avatarSVG(state.avatar, state.equip),
+    name: `${SEASONS[pack.season].icon} ${pack.name} Pack`, desc: `${o.left.length} item${o.left.length === 1 ? '' : 's'} · saved 🪙 ${o.full - o.price}`,
+    quip: 'The whole set. Seasonal drip, fully assembled.', reward: `All equipped! Gear Score: ${gearScore()}`, button: 'Looking festive',
+  });
+  checkAchievements();
+  save(); render();
+}
+function seasonalHTML() {
+  const sh = seasonalShop();
+  if (!sh) {
+    const nx = nextSeason();
+    if (!nx) return '';
+    const days = Math.ceil((nx.start - seasonNow()) / 864e5);
+    return `<div class="season-soon">${SEASONS[nx.id].icon} <b>${SEASONS[nx.id].name}</b> packs arrive in ${days} day${days === 1 ? '' : 's'}.</div>`;
+  }
+  const se = SEASONS[sh.id];
+  const wkLeft = Math.max(1, Math.ceil((weekEnd(seasonNow()).getTime() - seasonNow().getTime()) / 864e5));
+  const sub = sh.final
+    ? `🎉 Final week! Every pack is back · season ends in ${sh.ends} day${sh.ends === 1 ? '' : 's'}`
+    : `This week's pack · ${wkLeft} day${wkLeft === 1 ? '' : 's'} left · next: ${sh.next === 'all' ? 'all packs return for the final week' : sh.next.name}`;
+  const packs = sh.active.map((p) => {
+    const o = packOffer(p.id);
+    const eq = { ...state.equip };
+    o.items.forEach((i) => { eq[i.slot] = i.id; });
+    let btn;
+    if (!o.left.length) btn = '<button class="btn shop-btn equipped" disabled>✓ Pack complete</button>';
+    else if (state.hero.level < o.needLevel) btn = `<button class="btn shop-btn" disabled>🔒 Level ${o.needLevel} for the pack</button>`;
+    else if (state.hero.gold < o.price) btn = `<button class="btn shop-btn" disabled>🪙 <s>${o.full}</s> ${o.price}</button>`;
+    else btn = `<button class="btn btn-gold shop-btn" data-action="buy-pack" data-id="${p.id}">Buy whole pack 🪙 <s>${o.full}</s> ${o.price}</button>`;
+    return `<div class="season-pack">
+      <div class="pack-top">
+        <div class="pack-hero">${avatarSVG(state.avatar, eq, { cls: 'idle' })}</div>
+        <div class="pack-info">
+          <div class="pack-name">${p.name}</div>
+          <div class="pack-meta">${o.items.length - o.left.length} / ${o.items.length} owned${o.left.length ? ` · save ${PACK_OFF}%` : ''}</div>
+          ${btn}
+        </div>
+      </div>
+      <div class="shop-grid">${o.items.map(shopCard).join('')}</div>
+    </div>`;
+  }).join('');
+  return `<div class="season-shop season-${sh.id}">
+    <div class="feature-title">${se.icon} ${se.name}</div>
+    <div class="feature-sub">${sub}</div>
+    ${packs}
+  </div>`;
 }
 const saleOff = (item) => weeklySale().off[item.id] || 0;
 const basePrice = (item) => (typeof priceOf === 'function' ? priceOf(item) : item.price);
@@ -1364,7 +1489,8 @@ function canBuy(item) {
   if (state.inventory.includes(item.id)) return { ok: false, why: 'owned' };
   if (item.creatorOnly) return { ok: false, why: 'creator' }; // creator.js: never for sale
   if (item.bossOnly) return { ok: false, why: 'boss' }; // relics only drop from bosses
-  if (state.hero.level < RARITY[item.rarity].level) return { ok: false, why: 'level' };
+  if (item.season && !inRotation(item)) return { ok: false, why: 'season' }; // seasonal: only in its week
+  if (state.hero.level < itemLevel(item)) return { ok: false, why: 'level' };
   if (state.hero.gold < shopPrice(item)) return { ok: false, why: 'gold' };
   return { ok: true };
 }
@@ -1665,10 +1791,12 @@ function renderShop() {
   $('#shop-preview-label').textContent = pItem ? `Trying on: ${pItem.name}` : 'Tap any item to try it on.';
 
   const slotOrder = Object.keys(SLOTS);
-  const visible = (i) => !i.creatorOnly || (meCreator() && state.inventory.includes(i.id)); // only the creator sees the creator set
+  const visible = (i) => (!i.creatorOnly || (meCreator() && state.inventory.includes(i.id))) // only the creator sees the creator set
+    && (!i.season || state.inventory.includes(i.id) || inRotation(i)); // seasonal gear: this week's pack, or yours already
   const sortItems = (a, b) => slotOrder.indexOf(a.slot) - slotOrder.indexOf(b.slot)
     || !!b.creatorOnly - !!a.creatorOnly || !!a.bossOnly - !!b.bossOnly || shopPrice(a) - shopPrice(b); // creator set first, relics last in each slot
 
+  $('#shop-season').innerHTML = shopFilter === 'home' ? seasonalHTML() : '';
   if (shopFilter === 'home') {
     // Big category buttons
     const cats = [...Object.entries(SLOTS), ['all', { label: 'All Items', icon: '✨' }]].map(([k, sl]) => {
@@ -1741,7 +1869,8 @@ function shopBtn(item) {
     if (equipped)                btn = `<button class="btn shop-btn equipped" data-action="toggle-equip" data-id="${item.id}">✓ Equipped</button>`;
     else if (owned)              btn = `<button class="btn shop-btn" data-action="toggle-equip" data-id="${item.id}">Equip</button>`;
     else if (check.why === 'boss')  btn = `<button class="btn shop-btn relic-lock" disabled>💀 Boss drop only</button>`;
-    else if (check.why === 'level') btn = `<button class="btn shop-btn" disabled>🔒 Level ${rar.level}</button>`;
+    else if (check.why === 'season') btn = `<button class="btn shop-btn" disabled>${SEASONS[item.season].icon} Back in ${SEASONS[item.season].name.split(' ')[0]}</button>`;
+    else if (check.why === 'level') btn = `<button class="btn shop-btn" disabled>🔒 Level ${itemLevel(item)}</button>`;
     else if (check.why === 'gold')  btn = `<button class="btn shop-btn" disabled>🪙 ${priceTag(item)}</button>`;
     else                         btn = `<button class="btn btn-gold shop-btn" data-action="buy" data-id="${item.id}">Buy 🪙 ${priceTag(item)}</button>`;
   }
@@ -2186,6 +2315,7 @@ document.addEventListener('click', (e) => {
     case 'boss-strike':    strikeBossStep(id); break;
     case 'boss-retreat':   retreatBoss(); break;
     // shop
+    case 'buy-pack':       buyPack(btn.dataset.id); break;
     case 'shop-filter':    shopFilter = btn.dataset.slot; renderShop(); $('#shop-filters').scrollIntoView({ block: 'start', behavior: 'smooth' }); break;
     case 'shop-preview':   shopPreview = shopPreview === id ? null : id; renderShop(); break;
     case 'buy':            buyItem(id); if ($('#item-preview')?.open) openItemPreview(id); break;

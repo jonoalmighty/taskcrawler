@@ -11,7 +11,7 @@ android {
         minSdkVersion 30          // Wear OS 3 and newer
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 10007         // watch builds count from 10000 so they never clash with the phone's
-        versionName "0.68"
+        versionName "0.71"
     }
     def keyProps = new Properties()
     def keyFile = new File(System.getProperty('user.home'), 'taskcrawler-signing/keystore.properties')
